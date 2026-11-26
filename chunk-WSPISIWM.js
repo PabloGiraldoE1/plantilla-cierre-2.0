@@ -1,0 +1,1 @@
+var r={groqApiKey:"",groqProxyUrl:"https://plantilla-cierre-groq.plantilla-cierre-inc.workers.dev",groqModelo:"openai/gpt-oss-20b",claudeProxyUrl:"https://plantilla-cierre-groq.plantilla-cierre-inc.workers.dev/claude"};export{r as a};
