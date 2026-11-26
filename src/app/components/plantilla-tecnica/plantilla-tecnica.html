@@ -74,6 +74,49 @@
         </div>
       </div>
 
+      <!-- Incidentes -->
+      <div class="form-group">
+        <label for="incidentes">Incidentes *</label>
+        <textarea
+          id="incidentes"
+          formControlName="incidentes"
+          [maxlength]="maxIncidentes"
+          [class.invalid]="isFieldInvalid('incidentes')"
+          [attr.aria-invalid]="isFieldInvalid('incidentes')"
+          [attr.aria-describedby]="
+            isFieldInvalid('incidentes') ? 'incidentes-error incidentes-count' : 'incidentes-count'
+          "
+          placeholder="Indica los incidentes asociados (números y descripción breve)"
+          rows="4"
+        ></textarea>
+        @if (isFieldInvalid('incidentes')) {
+          <span class="error-message" id="incidentes-error"> Este campo es obligatorio </span>
+        }
+        <span class="contador" id="incidentes-count">
+          {{ largoIncidentes() }}/{{ maxIncidentes }}
+        </span>
+        <span class="sr-only" aria-live="polite">{{ avisoLimiteIncidentes() }}</span>
+      </div>
+
+      <!-- Solución Puntual -->
+      <div class="form-group">
+        <label for="solucionPuntual">Solución Puntual (opcional)</label>
+        <textarea
+          id="solucionPuntual"
+          formControlName="solucionPuntual"
+          [maxlength]="maxSolucion"
+          [class.invalid]="isFieldInvalid('solucionPuntual')"
+          [attr.aria-invalid]="isFieldInvalid('solucionPuntual')"
+          aria-describedby="solucionPuntual-count"
+          placeholder="Describe la solución puntual aplicada, si existe"
+          rows="5"
+        ></textarea>
+        <span class="contador" id="solucionPuntual-count">
+          {{ largoSolucion() }}/{{ maxSolucion }}
+        </span>
+        <span class="sr-only" aria-live="polite">{{ avisoLimiteSolucion() }}</span>
+      </div>
+
       <!-- Contexto técnico del error -->
       <div class="form-group">
         <label for="contextoTecnico">Contexto técnico del error *</label>
@@ -162,15 +205,42 @@
 
     <!-- Área de Texto Generado -->
     <div class="texto-generado-container">
-      @if (textoGenerado()) {
+      @if (hayTexto()) {
         <div class="texto-generado">
-          <div class="texto-header">
-            <h2><app-icon name="file-text" /> Texto Generado</h2>
-            <button type="button" class="btn-copy" (click)="copiarAlPortapapeles()">
-              <app-icon name="clipboard" /> Copiar
-            </button>
-          </div>
-          <pre class="texto-content">{{ textoGenerado() }}</pre>
+          <section class="seccion" aria-labelledby="descripcion-titulo">
+            <div class="texto-header">
+              <h2 id="descripcion-titulo"><app-icon name="file-text" /> Descripción</h2>
+              <button
+                type="button"
+                class="btn-copy"
+                aria-label="Copiar sección Descripción"
+                (click)="copiarSeccion('descripcion')"
+              >
+                <app-icon name="clipboard" /> Copiar
+              </button>
+            </div>
+            <pre class="texto-content">{{ descripcionGenerada() }}</pre>
+          </section>
+          <section class="seccion" aria-labelledby="criterios-titulo">
+            <div class="texto-header">
+              <h2 id="criterios-titulo"><app-icon name="file-text" /> Criterios de Aceptación</h2>
+              <button
+                type="button"
+                class="btn-copy"
+                aria-label="Copiar sección Criterios de Aceptación"
+                (click)="copiarSeccion('criterios')"
+              >
+                <app-icon name="clipboard" /> Copiar
+              </button>
+            </div>
+            @if (criteriosGenerados()) {
+              <pre class="texto-content">{{ criteriosGenerados() }}</pre>
+            } @else {
+              <p class="seccion-vacia">
+                No se encontró la sección de criterios en el texto generado.
+              </p>
+            }
+          </section>
         </div>
       } @else {
         <div class="texto-placeholder">

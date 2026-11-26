@@ -9,6 +9,8 @@ describe('ClaudeService', () => {
   const datos = {
     aplicacionAfectada: 'AUS',
     tituloRaizal: 'AUS - Falla',
+    incidentes: 'INC-1234 lentitud en reportes',
+    solucionPuntual: 'Reinicio del pod',
     contextoTecnico: 'ms-reportes lanza error 500',
   };
 
@@ -45,6 +47,22 @@ describe('ClaudeService', () => {
 
     await expect(servicio.generarHistoria(datos)).resolves.toBe('Historia lista.');
     expect(cabeceras['Authorization']).toBeUndefined();
+  });
+
+  it('envía incidentes y solución puntual en el cuerpo', async () => {
+    let cuerpo: Record<string, unknown> = {};
+    globalThis.fetch = ((_url: string, opciones: RequestInit) => {
+      cuerpo = JSON.parse(opciones.body as string);
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ texto: 'ok' }),
+      });
+    }) as unknown as typeof fetch;
+
+    await servicio.generarHistoria(datos);
+    expect(cuerpo['incidentes']).toBe('INC-1234 lentitud en reportes');
+    expect(cuerpo['solucionPuntual']).toBe('Reinicio del pod');
   });
 
   it('avisa cuando no hay proxy configurado', async () => {

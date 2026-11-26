@@ -3,5 +3,7 @@ export interface PlantillaTecnica {
   fecha?: Date;
   aplicacionAfectada: string;
   tituloRaizal: string;
+  incidentes: string;
+  solucionPuntual?: string;
   contextoTecnico: string;
 }

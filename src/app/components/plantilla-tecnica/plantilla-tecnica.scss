@@ -356,6 +356,19 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .texto-generado {
+  .seccion + .seccion {
+    margin-top: 22px;
+  }
+
+  .seccion-vacia {
+    margin: 0;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: var(--bg-subtle);
+    color: var(--text-secondary);
+    font-size: 0.88rem;
+  }
+
   .texto-header {
     display: flex;
     justify-content: space-between;

@@ -19,6 +19,7 @@ import {
 import { startWith } from 'rxjs';
 import { Icon, IconName } from '../icon/icon';
 import { ClaudeError, ClaudeService, ImagenAnalisis } from '../../services/claude';
+import { armarDescripcion, dividirHistoria, plantillaBase } from './texto-historia';
 
 interface ImagenCargada extends ImagenAnalisis {
   nombre: string;
@@ -36,6 +37,8 @@ const CALIDAD_JPEG = 0.85;
 const TIPOS_IMAGEN = ['image/png', 'image/jpeg', 'image/webp'];
 const MAX_CAMPO = 200;
 const MAX_CONTEXTO = 6000;
+const MAX_INCIDENTES = 1000;
+const MAX_SOLUCION = 6000;
 
 /** Prefijo obligatorio del título: "<aplicación> - ". Vacío si no hay aplicación. */
 function prefijoTitulo(aplicacion: string): string {
@@ -71,15 +74,21 @@ export class PlantillaTecnicaComponent {
 
   protected readonly maxCampo = MAX_CAMPO;
   protected readonly maxContexto = MAX_CONTEXTO;
+  protected readonly maxIncidentes = MAX_INCIDENTES;
+  protected readonly maxSolucion = MAX_SOLUCION;
   protected readonly maxImagenes = MAX_IMAGENES;
 
   readonly formulario = this.fb.group({
     aplicacionAfectada: ['', [Validators.required, Validators.maxLength(MAX_CAMPO)]],
     tituloRaizal: ['', [Validators.required, Validators.maxLength(MAX_CAMPO), validarTitulo]],
+    incidentes: ['', [Validators.required, Validators.maxLength(MAX_INCIDENTES)]],
+    solucionPuntual: ['', [Validators.maxLength(MAX_SOLUCION)]],
     contextoTecnico: ['', [Validators.required, Validators.maxLength(MAX_CONTEXTO)]],
   });
 
-  readonly textoGenerado = signal('');
+  readonly descripcionGenerada = signal('');
+  readonly criteriosGenerados = signal('');
+  readonly hayTexto = computed(() => !!this.descripcionGenerada() || !!this.criteriosGenerados());
   readonly generando = signal(false);
   readonly procesandoImagenes = signal(false);
   readonly toast = signal<Toast | null>(null);
@@ -102,6 +111,18 @@ export class PlantillaTecnicaComponent {
     ),
     { initialValue: '' },
   );
+  private readonly incidentes = toSignal(
+    this.formulario.controls.incidentes.valueChanges.pipe(
+      startWith(this.formulario.controls.incidentes.value),
+    ),
+    { initialValue: '' },
+  );
+  private readonly solucion = toSignal(
+    this.formulario.controls.solucionPuntual.valueChanges.pipe(
+      startWith(this.formulario.controls.solucionPuntual.value),
+    ),
+    { initialValue: '' },
+  );
   private readonly contexto = toSignal(
     this.formulario.controls.contextoTecnico.valueChanges.pipe(
       startWith(this.formulario.controls.contextoTecnico.value),
@@ -111,6 +132,8 @@ export class PlantillaTecnicaComponent {
 
   protected readonly largoAplicacion = computed(() => this.aplicacion().length);
   protected readonly largoTitulo = computed(() => this.titulo().length);
+  protected readonly largoIncidentes = computed(() => this.incidentes().length);
+  protected readonly largoSolucion = computed(() => this.solucion().length);
   protected readonly largoContexto = computed(() => this.contexto().length);
 
   /** Aviso para lectores de pantalla: solo habla cuando quedan pocos caracteres. */
@@ -124,6 +147,12 @@ export class PlantillaTecnicaComponent {
   );
   protected readonly avisoLimiteTitulo = computed(() =>
     this.avisoLimite(this.largoTitulo(), MAX_CAMPO),
+  );
+  protected readonly avisoLimiteIncidentes = computed(() =>
+    this.avisoLimite(this.largoIncidentes(), MAX_INCIDENTES),
+  );
+  protected readonly avisoLimiteSolucion = computed(() =>
+    this.avisoLimite(this.largoSolucion(), MAX_SOLUCION),
   );
   protected readonly avisoLimiteContexto = computed(() =>
     this.avisoLimite(this.largoContexto(), MAX_CONTEXTO),
@@ -157,7 +186,8 @@ export class PlantillaTecnicaComponent {
   }
 
   protected isFieldInvalid(
-    nombre: 'aplicacionAfectada' | 'tituloRaizal' | 'contextoTecnico',
+    nombre:
+      'aplicacionAfectada' | 'tituloRaizal' | 'incidentes' | 'solucionPuntual' | 'contextoTecnico',
   ): boolean {
     const campo = this.formulario.controls[nombre];
     return campo.invalid && (campo.touched || campo.dirty);
@@ -256,10 +286,14 @@ export class PlantillaTecnicaComponent {
       return;
     }
 
-    const { aplicacionAfectada, tituloRaizal, contextoTecnico } = this.formulario.getRawValue();
+    const { aplicacionAfectada, tituloRaizal, incidentes, solucionPuntual, contextoTecnico } =
+      this.formulario.getRawValue();
+    const solucion = solucionPuntual.trim();
     const datos = {
       aplicacionAfectada: aplicacionAfectada.trim(),
       tituloRaizal: tituloRaizal.trim(),
+      incidentes: incidentes.trim(),
+      ...(solucion ? { solucionPuntual: solucion } : {}),
       contextoTecnico: contextoTecnico.trim(),
       ...(this.imagenes().length > 0
         ? { imagenes: this.imagenes().map(({ mediaType, data }) => ({ mediaType, data })) }
@@ -268,10 +302,16 @@ export class PlantillaTecnicaComponent {
 
     this.generando.set(true);
     try {
-      this.textoGenerado.set(await this.claude.generarHistoria(datos));
+      const partes = dividirHistoria(await this.claude.generarHistoria(datos));
+      this.asignarSecciones({
+        descripcion: armarDescripcion(partes.descripcion, datos.incidentes, solucion),
+        criterios: partes.criterios,
+      });
     } catch (error) {
       // Nunca bloquea: genera el texto base local y avisa del motivo.
-      this.textoGenerado.set(this.textoBase(datos.tituloRaizal, datos.contextoTecnico));
+      this.asignarSecciones(
+        plantillaBase(datos.tituloRaizal, datos.contextoTecnico, datos.incidentes, solucion),
+      );
       const mensaje = error instanceof ClaudeError ? error.message : 'No se pudo generar con IA.';
       this.mostrarToast(`${mensaje} Se generó el texto base.`, 'error');
     } finally {
@@ -279,30 +319,17 @@ export class PlantillaTecnicaComponent {
     }
   }
 
-  private textoBase(titulo: string, contexto: string): string {
-    return [
-      titulo,
-      '',
-      'Yo como Analista de Operaciones,',
-      'Quiero ',
-      'Cómo ',
-      'Para ',
-      '',
-      'Criterios de Aceptación',
-      'Escenario 1:',
-      'Dado ',
-      'Cuando ',
-      'Entonces ',
-      '',
-      'Contexto técnico:',
-      contexto,
-    ].join('\n');
+  private asignarSecciones(secciones: { descripcion: string; criterios: string }): void {
+    this.descripcionGenerada.set(secciones.descripcion);
+    this.criteriosGenerados.set(secciones.criterios);
   }
 
-  protected copiarAlPortapapeles(): void {
-    const texto = this.textoGenerado();
+  protected copiarSeccion(seccion: 'descripcion' | 'criterios'): void {
+    const nombre = seccion === 'descripcion' ? 'Descripción' : 'Criterios de Aceptación';
+    const texto =
+      seccion === 'descripcion' ? this.descripcionGenerada() : this.criteriosGenerados();
     if (!texto) {
-      this.mostrarToast('Primero genera el texto', 'error');
+      this.mostrarToast(`No hay texto en la sección ${nombre}`, 'error');
       return;
     }
     if (!this.isBrowser || !navigator.clipboard) {
@@ -311,15 +338,16 @@ export class PlantillaTecnicaComponent {
     }
     navigator.clipboard
       .writeText(texto)
-      .then(() => this.mostrarToast('Texto copiado al portapapeles', 'exito'))
-      .catch(() => this.mostrarToast('No se pudo copiar el texto.', 'error'));
+      .then(() => this.mostrarToast(`Sección ${nombre} copiada al portapapeles`, 'exito'))
+      .catch(() => this.mostrarToast(`No se pudo copiar la sección ${nombre}.`, 'error'));
   }
 
   protected limpiarFormulario(): void {
     this.formulario.reset();
     this.prefijoAnterior = '';
     this.imagenes.set([]);
-    this.textoGenerado.set('');
+    this.descripcionGenerada.set('');
+    this.criteriosGenerados.set('');
   }
 
   private mostrarToast(mensaje: string, tipo: Toast['tipo']): void {

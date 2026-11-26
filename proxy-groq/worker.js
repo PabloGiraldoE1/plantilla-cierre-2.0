@@ -141,6 +141,8 @@ Reglas:
 - No inventes sistemas, códigos ni datos que no estén en el contexto o en las imágenes.
 - Conserva intactos los nombres de microservicios, códigos y siglas.
 - Si hay imágenes, úsalas solo como evidencia del error.
+- Incidentes y Solución puntual son contexto adicional: úsalos para redactar la descripción y los criterios, pero NO incluyas secciones "Incidentes:" ni "Solución Puntual:" en tu salida (el cliente las agrega).
+- El encabezado Criterios de Aceptación: va en su propia línea, exactamente así.
 - La salida es TEXTO PLANO: sin markdown (sin #, sin **, sin bloques de código). Cada encabezado de sección va en su propia línea. El texto se muestra en un <pre> y se copia a Azure DevOps.
 - Responde solo con la historia, sin preámbulo ni comentarios finales.
 
@@ -183,7 +185,11 @@ async function manejarClaude(request, env, cors) {
   let texto =
     `Aplicación afectada: ${cuerpo.aplicacionAfectada}\n` +
     `Título Raizal: ${cuerpo.tituloRaizal}\n` +
+    `Incidentes:\n${cuerpo.incidentes}\n` +
     `Contexto técnico del error:\n${cuerpo.contextoTecnico}`;
+  if (typeof cuerpo.solucionPuntual === 'string' && cuerpo.solucionPuntual.trim() !== '') {
+    texto += `\nSolución puntual:\n${cuerpo.solucionPuntual}`;
+  }
   if (imagenes.length > 0) {
     texto += `\n(Se adjuntan ${imagenes.length} imágenes de evidencia)`;
   }
@@ -214,10 +220,18 @@ async function manejarClaude(request, env, cors) {
     return json({ texto: resultado }, 200, cors);
   } catch (error) {
     if (error instanceof Anthropic.AuthenticationError) {
-      return json({ error: 'La clave de Anthropic configurada en el proxy fue rechazada.' }, 401, cors);
+      return json(
+        { error: 'La clave de Anthropic configurada en el proxy fue rechazada.' },
+        401,
+        cors,
+      );
     }
     if (error instanceof Anthropic.RateLimitError) {
-      return json({ error: 'Se alcanzó el límite de uso de la IA. Intenta de nuevo en un momento.' }, 429, cors);
+      return json(
+        { error: 'Se alcanzó el límite de uso de la IA. Intenta de nuevo en un momento.' },
+        429,
+        cors,
+      );
     }
     if (error instanceof Anthropic.BadRequestError) {
       console.error('Anthropic BadRequestError:', error.message);
@@ -238,12 +252,18 @@ function validarEntradaClaude(c) {
   const campos = [
     ['aplicacionAfectada', 200],
     ['tituloRaizal', 200],
+    ['incidentes', 1000],
     ['contextoTecnico', 6000],
   ];
   for (const [campo, max] of campos) {
     const v = c[campo];
     if (typeof v !== 'string' || v.trim() === '') return `El campo ${campo} es obligatorio.`;
     if (v.length > max) return `El campo ${campo} supera los ${max} caracteres.`;
+  }
+  if (c.solucionPuntual !== undefined && c.solucionPuntual !== null) {
+    if (typeof c.solucionPuntual !== 'string') return 'El campo solucionPuntual debe ser texto.';
+    if (c.solucionPuntual.length > 6000)
+      return 'El campo solucionPuntual supera los 6000 caracteres.';
   }
   if (c.imagenes === undefined || c.imagenes === null) return null;
   if (!Array.isArray(c.imagenes)) return 'El campo imagenes debe ser una lista.';

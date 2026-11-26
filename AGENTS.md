@@ -62,6 +62,8 @@ interface PlantillaTecnica {
   fecha?;
   aplicacionAfectada;
   tituloRaizal;
+  incidentes;
+  solucionPuntual?;
   contextoTecnico;
 }
 
@@ -156,7 +158,7 @@ Model ids change: check `console.groq.com/docs/models` before switching `groqMod
 
 ## Claude — historia de Raizales
 
-`PlantillaTecnicaComponent.generarTexto()` sends `{ aplicacionAfectada, tituloRaizal, contextoTecnico, imagenes? }` through `ClaudeService` to the Cloudflare Worker route `/claude` (`environment.claudeProxyUrl`), which calls Claude Haiku 5.5 and answers `{ texto }` (or `{ error }` in Spanish with status 400/401/403/422/429/500/502). Client timeout is 90 s. The Anthropic key lives **only in the Worker** — there is no key field in any `environment` file and the service never sends an `Authorization` header. Images (max 4) are resized in the browser (long side <= 1568 px), converted to JPEG 0.85 and sent as base64; they are never stored in localStorage. If the proxy fails or is not configured, the component falls back to a local base text and shows the error in a toast (it never blocks).
+`PlantillaTecnicaComponent.generarTexto()` sends `{ aplicacionAfectada, tituloRaizal, incidentes, solucionPuntual?, contextoTecnico, imagenes? }` (`incidentes` required, max 1000; `solucionPuntual` optional, max 6000, sent only when non-empty) through `ClaudeService` to the Cloudflare Worker route `/claude` (`environment.claudeProxyUrl`), which calls Claude Haiku 5.5 and answers `{ texto }` (or `{ error }` in Spanish with status 400/401/403/422/429/500/502). Client timeout is 90 s. The Anthropic key lives **only in the Worker** — there is no key field in any `environment` file and the service never sends an `Authorization` header. Images (max 4) are resized in the browser (long side <= 1568 px), converted to JPEG 0.85 and sent as base64; they are never stored in localStorage. If the proxy fails or is not configured, the component falls back to a local base text and shows the error in a toast (it never blocks). The Worker still answers a single `{ texto }`; the client splits it with the pure `dividirHistoria()` (`components/plantilla-tecnica/texto-historia.ts`) at the first line starting with `Criterios de Aceptación` (case-insensitive, accent-tolerant) and shows two panels, **Descripción** and **Criterios de Aceptación**, each with its own Copy button. `Incidentes:` and `Solución Puntual:` (only if filled) are appended literally to the Descripción by `armarDescripcion()`, never rewritten by the AI. Without the marker everything goes to Descripción and Criterios shows an empty state.
 
 Local development: `ng serve` uses `environment.development.ts` (`claudeProxyUrl: 'http://localhost:8787/claude'`) via `fileReplacements`; run the Worker with `wrangler dev` (port 8787) in `proxy-groq/`. Production and `ghpages` builds use `environment.ts` (deployed Worker).
 

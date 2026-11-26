@@ -30,6 +30,8 @@ export interface ImagenAnalisis {
 export interface DatosHistoria {
   aplicacionAfectada: string;
   tituloRaizal: string;
+  incidentes: string;
+  solucionPuntual?: string;
   contextoTecnico: string;
   imagenes?: ImagenAnalisis[];
 }

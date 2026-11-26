@@ -71,7 +71,9 @@ export class Storage {
     if (!this.isBrowser) return [];
 
     const data = localStorage.getItem(this.STORAGE_KEY_TECNICA);
-    return data ? JSON.parse(data) : [];
+    const lista: PlantillaTecnica[] = data ? JSON.parse(data) : [];
+    // Los registros antiguos no tienen `incidentes`: se normaliza a cadena vacía.
+    return lista.map((plt) => ({ ...plt, incidentes: plt.incidentes ?? '' }));
   }
 
   // Eliminar una plantilla técnica por ID
