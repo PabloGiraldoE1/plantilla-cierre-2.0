@@ -1,0 +1,4 @@
+# Copia este archivo como .dev.vars (ignorado por git) para `npm run dev`.
+# En producción usa: wrangler secret put ANTHROPIC_API_KEY / GROQ_API_KEY
+ANTHROPIC_API_KEY=
+GROQ_API_KEY=

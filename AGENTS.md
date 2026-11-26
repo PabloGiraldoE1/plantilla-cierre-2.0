@@ -1,23 +1,21 @@
-
 You are an expert in TypeScript, Angular, and scalable web application development. You write functional, maintainable, performant, and accessible code following Angular and TypeScript best practices.
 
 ## Project Overview
 
-**Plantilla de Gestión de Incidentes** — an Angular 21.1 / TypeScript 5.9 web application for logging and closing support incidents. Users fill a form, generate a formatted closure text (plain-text template), and optionally save it to a browsable history. A second form generates a technical template (`PlantillaTecnica`). All data is persisted in **localStorage only** — there is no active backend connection.
+**Plantilla de Gestión de Incidentes** — an Angular 21.1 / TypeScript 5.9 web application for logging and closing support incidents. Users fill a form, generate a formatted closure text (plain-text template), and optionally save it to a browsable history. A second form generates a technical template (`PlantillaTecnica`). All data is persisted in **localStorage only** — there is no backend.
 
 ### Key Paths
 
-| Path | Purpose |
-|------|---------|
-| `src/app/app.routes.ts` | Route definitions (hash routing, lazy-loaded) |
-| `src/app/app.config.ts` | `ApplicationConfig` — `withHashLocation()` for GitHub Pages |
-| `src/app/components/` | One directory per routed component |
-| `src/app/services/` | Seven singleton services |
-| `src/app/components/icon/` | `Icon` — inline SVG icon component (`<app-icon name="…" />`) |
-| `src/app/models/` | `Incidente` and `PlantillaTecnica` interfaces |
-| `src/environments/environment.ts` | Groq credentials (API key or proxy URL) and model id |
-| `proxy-groq/` | Optional Cloudflare Worker that keeps the Groq key server-side |
-| `backend-api/` | Optional PHP/MySQL backend — **NOT currently connected** |
+| Path                              | Purpose                                                        |
+| --------------------------------- | -------------------------------------------------------------- |
+| `src/app/app.routes.ts`           | Route definitions (hash routing, lazy-loaded)                  |
+| `src/app/app.config.ts`           | `ApplicationConfig` — `withHashLocation()` for GitHub Pages    |
+| `src/app/components/`             | One directory per routed component                             |
+| `src/app/services/`               | Seven singleton services                                       |
+| `src/app/components/icon/`        | `Icon` — inline SVG icon component (`<app-icon name="…" />`)   |
+| `src/app/models/`                 | `Incidente` and `PlantillaTecnica` interfaces                  |
+| `src/environments/environment.ts` | Groq credentials (API key or proxy URL) and model id           |
+| `proxy-groq/`                     | Optional Cloudflare Worker that keeps the Groq key server-side |
 
 ## Architecture
 
@@ -25,51 +23,63 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 
 All routes are **lazy-loaded** via `loadComponent` and carry a `title`. Keep that pattern for new routes.
 
-| Route | Component | Description |
-|-------|-----------|-------------|
-| `/formulario` | `FormularioIncidente` | Main incident closure form |
-| `/plantilla-tecnica` | `PlantillaTecnicaComponent` | Technical template form |
-| `/historial` | `HistorialIncidentes` | History, search, export |
-| `/agrupadores` | `ListaAgrupadores` | Grouper catalogue + external ticket generator |
+| Route                | Component                   | Description                                   |
+| -------------------- | --------------------------- | --------------------------------------------- |
+| `/formulario`        | `FormularioIncidente`       | Main incident closure form                    |
+| `/plantilla-tecnica` | `PlantillaTecnicaComponent` | Technical template form                       |
+| `/historial`         | `HistorialIncidentes`       | History and search                            |
+| `/agrupadores`       | `ListaAgrupadores`          | Grouper catalogue + external ticket generator |
 
 ### Services
 
-| Service file | Class | Responsibility |
-|---|---|---|
-| `services/incidente.ts` | `IncidenteService` | Read-only reference data: `agrupadoresPorCategoria`, `aplicativos`, `procesos`; helper methods `filtrarAgrupadores`, `generarExternalTicket`, `validarHURaizal`, `extraerNumeroRaizal` |
-| `services/storage.ts` | `Storage` | localStorage CRUD for `Incidente` and `PlantillaTecnica` |
-| `services/backend-api.ts` | `BackendApiService` | localStorage CRUD for `HURaizal` (predefined list + custom) and `ExternalTicketHistorial`; also houses the `HURaizal` and `ExternalTicketHistorial` interfaces |
-| `services/agrupador-seleccionado.ts` | `AgrupadorSeleccionado` | Signal-based one-shot cross-component state: value is cleared after first `getAgrupador()` call |
-| `services/incidente-compartido.ts` | `IncidenteCompartido` | Signal-based state for passing an `Incidente` (recover to form) or `Partial<Incidente>` draft across routes |
-| `services/theme.ts` | `ThemeService` | Signal-based light/dark/system theme; persists to `tema_preferido` and writes `data-theme` on `<html>` |
-| `services/groq.ts` | `GroqService` | Rewrites the incident solution text through Groq; throws `GroqError` with a ready-to-show Spanish message |
+| Service file                       | Class                 | Responsibility                                                                                                                                                       |
+| ---------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services/incidente.ts`            | `IncidenteService`    | Read-only reference data: `agrupadoresPorCategoria`; helper methods `filtrarAgrupadores`, `generarExternalTicket`, `validarHURaizal`, `extraerNumeroRaizal`          |
+| `services/storage.ts`              | `Storage`             | localStorage CRUD for `Incidente` and `PlantillaTecnica`                                                                                                             |
+| `services/backend-api.ts`          | `BackendApiService`   | localStorage CRUD for `HURaizal` (predefined list + custom); also houses the `HURaizal` interface                                                                    |
+| `services/incidente-compartido.ts` | `IncidenteCompartido` | Signal-based state for passing an `Incidente` (recover to form) or `Partial<Incidente>` draft across routes                                                          |
+| `services/theme.ts`                | `ThemeService`        | Signal-based light/dark/system theme; persists to `tema_preferido` and writes `data-theme` on `<html>`                                                               |
+| `services/groq.ts`                 | `GroqService`         | Rewrites the incident solution text through Groq; throws `GroqError` with a ready-to-show Spanish message                                                            |
+| `services/claude.ts`               | `ClaudeService`       | Generates the Raizal story through the Claude proxy (`generarHistoria`); throws `ClaudeError` with a ready-to-show Spanish message. Never sends keys or auth headers |
 
 ### Models
 
 ```typescript
 // src/app/models/incidente.ts
-interface Incidente { id?, fecha?, causaError, huRaizal, causaRaiz, descripcionSolucion, confirmacionUsuario }
+interface Incidente {
+  id?;
+  fecha?;
+  causaError;
+  huRaizal;
+  causaRaiz;
+  descripcionSolucion;
+  confirmacionUsuario;
+}
 
 // src/app/models/plantilla-tecnica.ts
-interface PlantillaTecnica { id?, fecha?, aplicacionAfectada, po, contextoTecnico, codigoIncidentes,
-  incidentesPorMes, impactoNegocio, solucionPuntual, afectaCanalAsesor, requiereBarrido, descripcionError }
+interface PlantillaTecnica {
+  id?;
+  fecha?;
+  aplicacionAfectada;
+  tituloRaizal;
+  contextoTecnico;
+}
 
-// HURaizal and ExternalTicketHistorial interfaces live in services/backend-api.ts, NOT in models/
+// The HURaizal interface lives in services/backend-api.ts, NOT in models/
 ```
 
 ### localStorage Keys
 
-| Key | Content |
-|-----|---------|
-| `incidentes_historial` | `Incidente[]` |
-| `plantillas_tecnicas` | `PlantillaTecnica[]` |
+| Key                     | Content                                                                  |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `incidentes_historial`  | `Incidente[]`                                                            |
+| `plantillas_tecnicas`   | `PlantillaTecnica[]`                                                     |
 | `raizales_custom_cache` | `HURaizal[]` (user-added only; predefined list is in `IncidenteService`) |
-| `external_tickets_cache` | `ExternalTicketHistorial[]` (max 10) |
-| `tema_preferido` | `light` \| `dark` \| `system` — theme preference |
+| `tema_preferido`        | `light` \| `dark` \| `system` — theme preference                         |
 
-## SSR & Browser APIs
+## Browser APIs
 
-The project uses **Angular SSR** (`@angular/ssr`). All routes are set to `RenderMode.Prerender` (`src/app/app.routes.server.ts`).
+The project is a client-only SPA: there is **no SSR or prerendering** (no `@angular/ssr`, no `server.ts`). Even so, the `isPlatformBrowser` guards in the services are kept on purpose, for robustness and so tests that run outside a browser keep working.
 
 **Any code that uses browser-only APIs (localStorage, navigator, window, document) MUST be guarded:**
 
@@ -94,10 +104,10 @@ export class MyService {
 
 ```powershell
 npm start              # ng serve — dev server at http://localhost:4200
-npm run build          # ng build (development)
-ng build --configuration production  # production build
+npm run build          # ng build (production by default); output in dist/incidentes-angular/browser
+ng build --configuration development  # development build
 npm test               # ng test via vitest + jsdom
-.\deploy.ps1           # deploy to GitHub Pages (requires git remote configured)
+.\deploy-github-pages.ps1  # deploy to GitHub Pages (requires git remote configured)
 ```
 
 **Formatter**: Prettier is configured in `package.json` (`singleQuote: true`, `printWidth: 100`). Run `npx prettier --write .` before committing.
@@ -106,8 +116,7 @@ npm test               # ng test via vitest + jsdom
 
 The following existing code diverges from the guidelines above. **Apply the correct pattern when creating new code or modifying these files:**
 
-- **Constructor injection** — the four routed components still use constructor injection instead of `inject()`. Use `inject()` for all new code (`App`, `Icon` and `ThemeService` already do).
-- **Missing `ChangeDetectionStrategy.OnPush`** — the four routed components lack it (`App` and `Icon` have it). Add it when touching a component.
+- **Constructor injection / missing `OnPush`** — the other three routed components (`FormularioIncidente`, `HistorialIncidentes`, `ListaAgrupadores`) still use constructor injection and lack `ChangeDetectionStrategy.OnPush`. Use `inject()` and `OnPush` for all new code and when touching them (`App`, `Icon`, `ThemeService` and `PlantillaTecnicaComponent` already comply).
 
 Already aligned: routes are lazy, templates use native control flow (`@if` / `@for`), and no component imports `CommonModule`.
 
@@ -145,9 +154,11 @@ With both fields empty `iaDisponible` is `false`, `generarTexto()` skips Groq en
 
 Model ids change: check `console.groq.com/docs/models` before switching `groqModelo`. As of September 2026 the Llama models are Enterprise-only and `openai/gpt-oss-20b` is the fast production model.
 
-## Optional PHP Backend
+## Claude — historia de Raizales
 
-`backend-api/` contains a PHP/MySQL backend (requires XAMPP). It is **not connected** to the Angular app — `BackendApiService` currently reads/writes localStorage only. See `backend-api/README.md` for setup instructions if integration is needed.
+`PlantillaTecnicaComponent.generarTexto()` sends `{ aplicacionAfectada, tituloRaizal, contextoTecnico, imagenes? }` through `ClaudeService` to the Cloudflare Worker route `/claude` (`environment.claudeProxyUrl`), which calls Claude Haiku 5.5 and answers `{ texto }` (or `{ error }` in Spanish with status 400/401/403/422/429/500/502). Client timeout is 90 s. The Anthropic key lives **only in the Worker** — there is no key field in any `environment` file and the service never sends an `Authorization` header. Images (max 4) are resized in the browser (long side <= 1568 px), converted to JPEG 0.85 and sent as base64; they are never stored in localStorage. If the proxy fails or is not configured, the component falls back to a local base text and shows the error in a toast (it never blocks).
+
+Local development: `ng serve` uses `environment.development.ts` (`claudeProxyUrl: 'http://localhost:8787/claude'`) via `fileReplacements`; run the Worker with `wrangler dev` (port 8787) in `proxy-groq/`. Production and `ghpages` builds use `environment.ts` (deployed Worker).
 
 ## TypeScript Best Practices
 

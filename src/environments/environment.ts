@@ -24,4 +24,11 @@ export const environment = {
 
   /** Modelo de Groq. Ver https://console.groq.com/docs/models */
   groqModelo: 'openai/gpt-oss-20b',
+
+  /**
+   * Proxy (Cloudflare Worker) que llama a Claude Haiku 5.5 para generar la
+   * historia de Raizales. La clave de Anthropic vive SOLO en el Worker:
+   * no existe ni debe existir un campo de clave en este archivo.
+   */
+  claudeProxyUrl: 'https://plantilla-cierre-groq.plantilla-cierre-inc.workers.dev/claude',
 };

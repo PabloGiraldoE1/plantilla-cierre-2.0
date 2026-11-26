@@ -50,10 +50,6 @@ export class ThemeService {
     this.theme.set(this.temaEfectivo() === 'dark' ? 'light' : 'dark');
   }
 
-  establecer(valor: Theme): void {
-    this.theme.set(valor);
-  }
-
   private leerPreferencia(): Theme {
     if (!this.isBrowser) return 'system';
     try {

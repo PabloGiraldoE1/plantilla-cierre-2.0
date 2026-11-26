@@ -1,14 +1,12 @@
 # 🎯 Plantilla de Gestión de Incidentes
 
 <div align="center">
-  
-![Angular](https://img.shields.io/badge/Angular-19-red?style=for-the-badge&logo=angular)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue?style=for-the-badge&logo=typescript)
+
+![Angular](https://img.shields.io/badge/Angular-21-red?style=for-the-badge&logo=angular)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue?style=for-the-badge&logo=typescript)
 ![SCSS](https://img.shields.io/badge/SCSS-Styles-pink?style=for-the-badge&logo=sass)
 
 **Sistema web profesional para gestión y cierre de incidentes**
-
-[📖 Documentación Técnica](./README-PROYECTO-TECNICO.md) | [🚀 Guía de Despliegue](./DESPLIEGUE-GITHUB-PAGES.md)
 
 </div>
 
@@ -20,7 +18,6 @@
 - 💾 **Historial Persistente** - Almacenamiento local de todos los incidentes
 - 🔍 **Búsqueda Avanzada** - Filtros por múltiples criterios
 - 📊 **Estadísticas** - Panel con métricas en tiempo real
-- 📥 **Exportación** - Descarga datos en JSON y CSV
 - 🎨 **Diseño Moderno** - Interfaz responsive 100% adaptable
 - 🚀 **Autocompletado** - Sugerencias inteligentes mientras escribes
 - 📋 **Copia Rápida** - Al portapapeles con un clic
@@ -45,38 +42,39 @@ ng serve
 ng build --configuration production
 ```
 
-## 🌐 Desplegar en GitHub Pages
-
-### Método 1: Automático (Recomendado) ⭐
-
-El proyecto incluye **GitHub Actions** configurado. Solo necesitas:
+## 🧪 Desarrollo local
 
 ```bash
-# 1. Crear repositorio en GitHub
-# 2. Conectar tu proyecto
-git remote add origin https://github.com/TU-USUARIO/TU-REPOSITORIO.git
-
-# 3. Subir el código
-git add .
-git commit -m "Initial commit"
-git push -u origin main
-
-# 4. GitHub Actions desplegará automáticamente
-# Tu sitio estará en: https://TU-USUARIO.github.io/TU-REPOSITORIO/
+# App (http://localhost:4200)
+npm start
 ```
 
-### Método 2: Script Manual
+La mejora con IA y la historia de Raizales pasan por un proxy (Cloudflare Worker) en `proxy-groq/`. Para probarlo en local:
+
+```bash
+cd proxy-groq
+npm install
+# Crear .dev.vars a partir de .dev.vars.example y completar las claves
+npm run dev        # http://localhost:8787
+```
+
+### Producción del proxy
+
+```bash
+cd proxy-groq
+npx wrangler secret put ANTHROPIC_API_KEY
+npm run deploy
+```
+
+## 🌐 Desplegar en GitHub Pages
 
 ```powershell
-# 1. Editar deploy.ps1 con tu usuario y repositorio
+# 1. Compilar
+npm run build
 
-# 2. Ejecutar el script
-.\deploy.ps1
-
-# ¡Listo! Tu sitio estará publicado en minutos
+# 2. Publicar (requiere el remote de git configurado)
+.\deploy-github-pages.ps1
 ```
-
-📖 **[Ver guía completa de despliegue](./DESPLIEGUE-GITHUB-PAGES.md)** con todos los métodos paso a paso.
 
 ## 📂 Estructura del Proyecto
 
@@ -85,74 +83,80 @@ incidentes-angular/
 ├── src/app/
 │   ├── components/
 │   │   ├── formulario-incidente/    # Formulario principal
-│   │   └── historial-incidentes/    # Historial y estadísticas
+│   │   ├── historial-incidentes/    # Historial y estadísticas
+│   │   ├── plantilla-tecnica/       # Raizales (historia INVEST/Gherkin)
+│   │   └── lista-agrupadores/       # Catálogo de agrupadores
 │   ├── services/
 │   │   ├── incidente.ts             # Lógica de negocio
 │   │   └── storage.ts               # Persistencia LocalStorage
 │   └── models/
 │       └── incidente.ts             # Interfaces TypeScript
-├── .github/workflows/
-│   └── deploy.yml                   # GitHub Actions CI/CD
-├── deploy.ps1                       # Script de despliegue
-└── DESPLIEGUE-GITHUB-PAGES.md      # Guía completa
+├── proxy-groq/                      # Cloudflare Worker (Groq y Claude)
+├── deploy-github-pages.ps1          # Script de despliegue
 ```
 
 ## 🛠️ Tecnologías
 
-| Tecnología | Versión | Uso |
-|------------|---------|-----|
-| Angular | 19 | Framework principal |
-| TypeScript | 5.0+ | Lenguaje |
-| SCSS | - | Estilos |
-| Reactive Forms | - | Formularios |
-| LocalStorage | - | Persistencia |
-| GitHub Actions | - | CI/CD |
+| Tecnología        | Versión | Uso                         |
+| ----------------- | ------- | --------------------------- |
+| Angular           | 21      | Framework principal         |
+| TypeScript        | 5.9     | Lenguaje                    |
+| SCSS              | -       | Estilos                     |
+| Reactive Forms    | -       | Formularios                 |
+| LocalStorage      | -       | Persistencia                |
+| Cloudflare Worker | -       | Proxy de IA (Groq y Claude) |
 
 ## 📊 Características Detalladas
 
 ### Formulario de Incidentes
 
 ✅ **Validaciones en Tiempo Real**
+
 - Campos obligatorios marcados con *
 - Mensajes de error específicos
 - Prevención de valores inválidos
 
 ✅ **Autocompletado Inteligente**
-- 34 opciones predefinidas de agrupadores
+
+- Catálogo predefinido de agrupadores
 - Filtrado mientras escribes
 - Selección con un clic
 
 ✅ **Generación Automática**
+
 - External Ticket actualizado en tiempo real
 - Texto formateado listo para copiar
 - Vista previa instantánea
 
+### Raizales (Plantilla Técnica)
+
+Campos: Aplicación Afectada, Título Raizal, Contexto técnico del error e Imágenes (opcionales). Genera una historia INVEST/Gherkin con Claude Haiku 5.5 a través del proxy.
+
 ### Historial de Incidentes
 
 📊 **Panel de Estadísticas**
+
 - Total de incidentes guardados
 - Número de aplicativos únicos
 - Visualización en tiempo real
 
 🔍 **Búsqueda y Filtros**
+
 - Buscar por texto en múltiples campos
 - Filtrar por aplicativo específico
 - Resultados instantáneos
-
-📥 **Exportación de Datos**
-- Formato JSON para sistemas externos
-- Formato CSV para Excel/Sheets
-- Descarga directa con un clic
 
 ## 🎨 Capturas
 
 <div align="center">
 
 ### Vista del Formulario
-*Interfaz moderna con validaciones en tiempo real*
+
+_Interfaz moderna con validaciones en tiempo real_
 
 ### Panel de Historial
-*Gestión completa de todos los incidentes*
+
+_Gestión completa de todos los incidentes_
 
 </div>
 
@@ -164,20 +168,14 @@ A[Llenar Formulario] --> B[Validar Datos]
 B --> C[Generar Texto]
 C --> D[Guardar Incidente]
 D --> E[Ver Historial]
-E --> F[Exportar/Copiar]
+E --> F[Copiar]
 ```
 
 1. **Crear** → Llenar formulario con validaciones
 2. **Generar** → Ver preview del texto
 3. **Guardar** → Almacenar en historial
 4. **Consultar** → Buscar y filtrar
-5. **Exportar** → Descargar o copiar
-
-## 📖 Documentación Completa
-
-- 📘 [Guía Técnica del Proyecto](./README-PROYECTO-TECNICO.md)
-- 🚀 [Despliegue en GitHub Pages](./DESPLIEGUE-GITHUB-PAGES.md)
-- ✅ [Resumen de Migración](./MIGRACION-COMPLETADA.md)
+5. **Copiar** → Llevar el texto al portapapeles
 
 ## 🎯 Comandos Útiles
 
@@ -189,16 +187,16 @@ ng serve --port 4300     # Puerto personalizado
 
 # Compilación
 ng build                 # Build desarrollo
-ng build --prod          # Build producción
+ng build --configuration production  # Build producción
 
 # Mantenimiento
-ng lint                  # Analizar código
 ng test                  # Tests unitarios
 ```
 
 ## 🐛 Solución de Problemas
 
 ### ¿La aplicación no carga?
+
 ```bash
 # Limpiar y reinstalar
 rm -rf node_modules
@@ -206,14 +204,12 @@ npm install
 ```
 
 ### ¿Errores al compilar?
+
 ```bash
 # Limpiar caché de Angular
 rm -rf .angular
 ng build
 ```
-
-### ¿Problemas con GitHub Pages?
-Ver [Guía de Despliegue](./DESPLIEGUE-GITHUB-PAGES.md) sección "Solución de Problemas"
 
 ## 🤝 Contribuir
 
@@ -228,14 +224,14 @@ Ver [Guía de Despliegue](./DESPLIEGUE-GITHUB-PAGES.md) sección "Solución de P
 ## 📝 Changelog
 
 ### v2.0.0 (2026-01-21)
-- ✅ Migración completa a Angular 19
+
+- ✅ Migración completa a Angular
 - ✅ Historial con LocalStorage
 - ✅ Búsqueda y filtros avanzados
-- ✅ Exportación JSON/CSV
 - ✅ Diseño responsive moderno
-- ✅ GitHub Actions CI/CD
 
 ### v1.0.0 (Original)
+
 - Formulario básico con JavaScript vanilla
 - Generación de texto
 - Estilos CSS básicos
@@ -248,7 +244,7 @@ Este proyecto es de uso interno. Todos los derechos reservados.
 
 Sistema desarrollado para gestión profesional de incidentes.
 
-Desarrollado con ❤️ usando Angular 19 y TypeScript
+Desarrollado con ❤️ usando Angular 21 y TypeScript
 
 ---
 
@@ -256,6 +252,6 @@ Desarrollado con ❤️ usando Angular 19 y TypeScript
 
 **🌟 Dale una estrella si te fue útil**
 
-[Reportar Bug](../../issues) · [Solicitar Feature](../../issues) · [Documentación](./README-PROYECTO-TECNICO.md)
+[Reportar Bug](../../issues) · [Solicitar Feature](../../issues)
 
 </div>

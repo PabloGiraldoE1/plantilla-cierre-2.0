@@ -141,50 +141,6 @@ export class IncidenteService {
 
   public readonly opcionesAgrupador: string[] = Object.values(this.agrupadoresPorCategoria).flat();
 
-  public readonly aplicativos: string[] = [
-    'Cotizador Salud',
-    'Cotizador Autos',
-    'Cotizador Plan Complementario',
-    'Cotizador PCP',
-    'Cotizador Accidente Personal',
-    'ICargo',
-    'Home Cotizador',
-    'Mis Negocios',
-    'Cotizador Educacion',
-    'Cotizador Pension',
-    'Cotizador Vida / Plan Vive',
-    'Cotizador Mas Vida',
-    'Cotizador Ingreso Digital Vida Grupo',
-    'Cotizador Saldado',
-    'Cotizador Vida Grupo PES',
-    'PorChat',
-    'AVA',
-    'AUS',
-    'SimonNet / Gestion Documental',
-    'Reportes Dynatrace',
-  ];
-
-  public readonly procesos: string[] = [
-    'Nuevo',
-    'Cotizar',
-    'Expedir',
-    'Modificacion',
-    'Renovacion',
-    'Documentos',
-    'Requisitos',
-    'Gestion',
-    'Alertamiento',
-    'Consultas',
-    'Cancelación',
-    'Ingresos',
-    'Retiros',
-    'Colectivo',
-    'Subgrupos',
-    'Radicacion',
-    'Procesos AWS',
-    'Procesos/Capacitación',
-  ];
-
   /** Agrupadores que solo aplican a ciertos aplicativos. Los que no están aquí aplican a todos. */
   private readonly aplicativosPorAgrupador: { [agrupador: string]: string[] } = {
     PeriodStart: ['Cotizador Autos'],

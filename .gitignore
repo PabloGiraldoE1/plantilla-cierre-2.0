@@ -43,3 +43,11 @@ Thumbs.db
 
 # Angular SSR
 .angular/
+
+# Insumos con datos sensibles (el PDF de ajustes trae una clave de API)
+/ajustes/
+
+# Cloudflare Worker: secretos locales y dependencias
+/proxy-groq/.dev.vars
+/proxy-groq/node_modules
+/proxy-groq/.wrangler

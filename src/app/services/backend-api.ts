@@ -13,16 +13,6 @@ export interface HURaizal {
   ultima_actualizacion?: string;
 }
 
-export interface ExternalTicketHistorial {
-  id?: number;
-  external_ticket: string;
-  aplicativo: string;
-  proceso: string;
-  agrupador: string;
-  usuario?: string;
-  fecha_creacion?: string;
-}
-
 @Injectable({
   providedIn: 'root',
 })
@@ -31,7 +21,6 @@ export class BackendApiService {
   private isBrowser = isPlatformBrowser(this.platformId);
 
   private readonly STORAGE_KEY_RAIZALES = 'raizales_custom_cache';
-  private readonly STORAGE_KEY_TICKETS = 'external_tickets_cache';
 
   // Lista estática de HU Raizales predefinidas
   readonly raizalesPredefinidas: HURaizal[] = [
@@ -298,6 +287,61 @@ export class BackendApiService {
       tipo: 'Historia',
       descripcion: 'Raizal - AUS. 525. EL radicado no queda con la trazabilidad correcta',
     },
+    {
+      numero_historia: '1339689',
+      tipo: 'Historia',
+      descripcion:
+        'Cotizador educación - Ajuste para cargue de versión de Agente Dynatrace en ms-ayv-rentas en DockerFile del servicio',
+    },
+    {
+      numero_historia: '1338172',
+      tipo: 'Historia',
+      descripcion:
+        'Cotizador Autos - Respuesta 401 en servicios de Autos por atributo appTag en Cache de consumo',
+    },
+    {
+      numero_historia: '1325346',
+      tipo: 'Historia',
+      descripcion:
+        'Home Cotizador - Error al intentar continuar con cedula de ciudadania 9.702.071.005',
+    },
+    {
+      numero_historia: '1318488',
+      tipo: 'Historia',
+      descripcion: 'AUS Falla en matriz de asignación - Producción adelantada',
+    },
+    {
+      numero_historia: '1310765',
+      tipo: 'Historia',
+      descripcion:
+        'AUS - Envío de estado incorrecto "001" a Mis Negocios en funcionalidad de creacion para radicado sobre otro radicado',
+    },
+    {
+      numero_historia: '1303121',
+      tipo: 'Historia',
+      descripcion:
+        'Ingreso Digital - Falla al momento de Guardar solicitud en Ingreso, Retiro y Modificación de asegurados',
+    },
+    {
+      numero_historia: '1284740',
+      tipo: 'Historia',
+      descripcion: 'Raizal Cotizador Plan Vive - Codigo Intermediarios de mas de 6 digitos',
+    },
+    {
+      numero_historia: '695741',
+      tipo: 'Historia',
+      descripcion: 'AUS. Demasiada lentitud en la aplicación, microservicio de reportes',
+    },
+    {
+      numero_historia: '777966',
+      tipo: 'Historia',
+      descripcion: 'Aus permite dar varios clic al enviar a evaluación médica',
+    },
+    {
+      numero_historia: '973637',
+      tipo: 'Historia',
+      descripcion: 'Ajuste temporal de URL para consulta de pólizas con paginación correcta en AVA',
+    },
   ];
 
   // ===== HU RAIZALES CUSTOM (localStorage) =====
@@ -368,90 +412,5 @@ export class BackendApiService {
       console.error('Error incrementando uso:', error);
       return of({ success: false });
     }
-  }
-
-  // ===== EXTERNAL TICKETS HISTORY (localStorage) =====
-
-  obtenerHistorialTickets(limit: number = 10): Observable<ExternalTicketHistorial[]> {
-    if (!this.isBrowser) return of([]);
-
-    try {
-      const data = localStorage.getItem(this.STORAGE_KEY_TICKETS);
-      const tickets = data ? JSON.parse(data) : [];
-      return of(tickets.slice(0, limit));
-    } catch (error) {
-      console.error('Error obteniendo historial de tickets:', error);
-      return of([]);
-    }
-  }
-
-  guardarExternalTicket(ticket: ExternalTicketHistorial): Observable<any> {
-    if (!this.isBrowser) return of({ success: false });
-
-    try {
-      const tickets = JSON.parse(localStorage.getItem(this.STORAGE_KEY_TICKETS) || '[]');
-
-      // Verificar duplicado por valor del external_ticket
-      const existente = tickets.find(
-        (t: ExternalTicketHistorial) => t.external_ticket === ticket.external_ticket,
-      );
-      if (existente) {
-        return of({ success: true, message: 'Ticket ya existe en el historial', duplicate: true });
-      }
-
-      ticket.id = Date.now();
-      ticket.fecha_creacion = new Date().toISOString();
-
-      // Agregar al inicio del array
-      tickets.unshift(ticket);
-
-      // Mantener solo los últimos 10
-      const ticketsLimitados = tickets.slice(0, 10);
-
-      localStorage.setItem(this.STORAGE_KEY_TICKETS, JSON.stringify(ticketsLimitados));
-      return of({ success: true, message: 'External ticket guardado' });
-    } catch (error) {
-      console.error('Error guardando external ticket:', error);
-      return of({ success: false, error });
-    }
-  }
-
-  // Validar descripción del campo "Otro"
-  validarDescripcionOtro(descripcion: string): { valido: boolean; error?: string } {
-    if (!descripcion || !descripcion.trim()) {
-      return { valido: false, error: 'La descripción es obligatoria' };
-    }
-
-    const textoLimpio = descripcion.trim();
-
-    // Máximo 100 caracteres
-    if (textoLimpio.length > 100) {
-      return { valido: false, error: 'Máximo 100 caracteres permitidos' };
-    }
-
-    // Validar palabras prohibidas
-    const prohibidos = ['n/a', 'na', 'no aplica', 'no', 'ninguno', 'ninguna', 'nada'];
-    const textoLower = textoLimpio.toLowerCase();
-
-    for (const palabra of prohibidos) {
-      if (
-        textoLower === palabra ||
-        textoLower.includes(` ${palabra} `) ||
-        textoLower.startsWith(`${palabra} `) ||
-        textoLower.endsWith(` ${palabra}`)
-      ) {
-        return { valido: false, error: 'Debe ser una descripción válida y específica' };
-      }
-    }
-
-    // Mínimo 10 caracteres para ser descriptivo
-    if (textoLimpio.length < 10) {
-      return {
-        valido: false,
-        error: 'La descripción debe ser más específica (mínimo 10 caracteres)',
-      };
-    }
-
-    return { valido: true };
   }
 }

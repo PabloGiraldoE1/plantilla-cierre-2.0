@@ -1,0 +1,148 @@
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { environment } from '../../environments/environment';
+
+/** Error de la generación con Claude, con un mensaje listo para mostrar al analista. */
+export class ClaudeError extends Error {
+  constructor(
+    message: string,
+    readonly codigo:
+      | 'sin-configurar'
+      | 'clave'
+      | 'limite'
+      | 'red'
+      | 'tiempo'
+      | 'respuesta'
+      | 'rechazo'
+      | 'entrada',
+  ) {
+    super(message);
+    this.name = 'ClaudeError';
+  }
+}
+
+/** Imagen ya procesada: JPEG en base64 sin el prefijo `data:`. */
+export interface ImagenAnalisis {
+  mediaType: 'image/jpeg';
+  data: string;
+}
+
+export interface DatosHistoria {
+  aplicacionAfectada: string;
+  tituloRaizal: string;
+  contextoTecnico: string;
+  imagenes?: ImagenAnalisis[];
+}
+
+const TIEMPO_MAXIMO_MS = 90000;
+
+/**
+ * Genera la historia de un Raizal a través de un proxy propio.
+ * La clave de Anthropic vive solo en el Worker: este servicio nunca envía
+ * cabeceras de autorización ni claves.
+ */
+@Injectable({ providedIn: 'root' })
+export class ClaudeService {
+  private platformId = inject(PLATFORM_ID);
+  private isBrowser = isPlatformBrowser(this.platformId);
+
+  /** Indica si hay una URL de proxy configurada. */
+  get estaConfigurado(): boolean {
+    return !!environment.claudeProxyUrl;
+  }
+
+  /**
+   * Devuelve la historia generada.
+   * @throws ClaudeError con un mensaje ya listo para mostrar al usuario.
+   */
+  async generarHistoria(datos: DatosHistoria): Promise<string> {
+    if (!this.isBrowser) {
+      throw new ClaudeError('La generación con IA solo está disponible en el navegador.', 'red');
+    }
+
+    if (!this.estaConfigurado) {
+      throw new ClaudeError(
+        'La generación con IA no está configurada. Revisa src/environments/environment.ts',
+        'sin-configurar',
+      );
+    }
+
+    const controlador = new AbortController();
+    const temporizador = setTimeout(() => controlador.abort(), TIEMPO_MAXIMO_MS);
+
+    try {
+      const respuesta = await fetch(environment.claudeProxyUrl.replace(/\/$/, ''), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controlador.signal,
+        body: JSON.stringify(datos),
+      });
+
+      if (!respuesta.ok) {
+        const mensaje = await this.leerError(respuesta);
+        throw this.traducirEstado(respuesta.status, mensaje);
+      }
+
+      const cuerpo: unknown = await respuesta.json();
+      const texto =
+        typeof cuerpo === 'object' && cuerpo !== null
+          ? (cuerpo as { texto?: unknown }).texto
+          : undefined;
+
+      if (typeof texto !== 'string' || !texto.trim()) {
+        throw new ClaudeError('El servicio no devolvió texto. Inténtalo de nuevo.', 'respuesta');
+      }
+
+      return texto.trim();
+    } catch (error) {
+      if (error instanceof ClaudeError) throw error;
+
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        throw new ClaudeError('El servicio tardó demasiado en responder.', 'tiempo');
+      }
+
+      throw new ClaudeError('No se pudo conectar con el servicio de generación.', 'red');
+    } finally {
+      clearTimeout(temporizador);
+    }
+  }
+
+  /** Extrae el `error` en español que envía el proxy, si existe. */
+  private async leerError(respuesta: Response): Promise<string> {
+    try {
+      const cuerpo: unknown = await respuesta.json();
+      const mensaje =
+        typeof cuerpo === 'object' && cuerpo !== null
+          ? (cuerpo as { error?: unknown }).error
+          : undefined;
+      return typeof mensaje === 'string' ? mensaje.trim() : '';
+    } catch {
+      return '';
+    }
+  }
+
+  private traducirEstado(estado: number, mensaje: string): ClaudeError {
+    switch (estado) {
+      case 400:
+        return new ClaudeError(
+          mensaje || 'Los datos enviados no son válidos. Revísalos e inténtalo de nuevo.',
+          'entrada',
+        );
+      case 422:
+        return new ClaudeError(
+          mensaje || 'El servicio no pudo procesar la información enviada.',
+          'rechazo',
+        );
+      case 401:
+      case 403:
+        return new ClaudeError(mensaje || 'El servicio de IA no tiene acceso autorizado.', 'clave');
+      case 429:
+        return new ClaudeError(
+          mensaje || 'Se alcanzó el límite de uso del servicio. Intenta de nuevo en unos minutos.',
+          'limite',
+        );
+      default:
+        return new ClaudeError(mensaje || `El servicio respondió con un error (${estado}).`, 'red');
+    }
+  }
+}
