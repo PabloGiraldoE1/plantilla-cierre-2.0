@@ -3,16 +3,16 @@
   <div class="page-header">
     <div class="header-content">
       <h1><app-icon name="chart" /> HISTORIAL DE PLANTILLAS</h1>
-      <p class="header-sub">Registro de incidentes guardados y sus datos de cierre</p>
+      <p class="header-sub">Registro de incidentes guardados y sus datos de cierre · {{ equipo().nombre }}</p>
     </div>
     <div class="stats-row">
       <div class="stat-pill">
-        <span class="stat-num">{{ historial.length }}</span>
+        <span class="stat-num">{{ historial().length }}</span>
         <span class="stat-lbl">Total registros</span>
       </div>
       @if (searchTerm) {
         <div class="stat-pill stat-pill-filtered">
-          <span class="stat-num">{{ filteredHistorial.length }}</span>
+          <span class="stat-num">{{ filteredHistorial().length }}</span>
           <span class="stat-lbl">Resultados</span>
         </div>
       }
@@ -42,13 +42,13 @@
         </button>
       }
     </div>
-    <button class="btn btn-danger" (click)="limpiarHistorial()" [disabled]="historial.length === 0">
+    <button class="btn btn-danger" (click)="limpiarHistorial()" [disabled]="historial().length === 0">
       <app-icon name="trash" /> Limpiar Todo
     </button>
   </div>
 
   <!-- Tabla -->
-  @if (filteredHistorial.length > 0) {
+  @if (filteredHistorial().length > 0) {
     <div class="table-wrapper">
       <table class="historial-table">
         <thead>
@@ -62,7 +62,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (incidente of filteredHistorial; track incidente) {
+          @for (incidente of filteredHistorial(); track incidente) {
             <tr class="historial-row">
               <td class="td-fecha">
                 <span class="fecha-text">{{ formatearFecha(incidente.fecha) }}</span>
@@ -144,14 +144,14 @@
   }
 
   <!-- Estado vacío -->
-  @if (filteredHistorial.length === 0) {
+  @if (filteredHistorial().length === 0) {
     <div class="empty-state">
       <div class="empty-icon"><app-icon name="inbox" /></div>
       <h3>No se encontraron registros</h3>
       @if (searchTerm) {
         <p>Ajusta los filtros de búsqueda</p>
       }
-      @if (!searchTerm && historial.length === 0) {
+      @if (!searchTerm && historial().length === 0) {
         <p>Aún no has guardado ningún incidente</p>
       }
     </div>

@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { Icon } from './components/icon/icon';
 import { ThemeService } from './services/theme';
+import { EquipoService } from './services/equipo';
+import { IncidenteCompartido } from './services/incidente-compartido';
 
 @Component({
   selector: 'app-root',
@@ -12,6 +14,13 @@ import { ThemeService } from './services/theme';
 })
 export class App {
   private readonly themeService = inject(ThemeService);
+
+  private readonly equipoService = inject(EquipoService);
+  private readonly incidenteCompartido = inject(IncidenteCompartido);
+
+  readonly equipos = this.equipoService.equipos;
+  readonly equipoId = this.equipoService.equipoId;
+  readonly equipo = this.equipoService.equipo;
 
   readonly title = 'Gestión de Incidentes';
   readonly anioActual = new Date().getFullYear();
@@ -27,6 +36,15 @@ export class App {
 
   alternarTema(): void {
     this.themeService.alternar();
+  }
+
+  /** Cambia de equipo y descarta el borrador / incidente recuperado del equipo anterior. */
+  cambiarEquipo(event: Event): void {
+    const id = (event.target as HTMLSelectElement).value;
+    if (id === this.equipoId()) return;
+    this.equipoService.seleccionar(id);
+    this.incidenteCompartido.limpiarBorrador();
+    this.incidenteCompartido.limpiarIncidente();
   }
 
   alternarMenu(): void {

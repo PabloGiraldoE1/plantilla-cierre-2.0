@@ -1,22 +1,21 @@
 /**
- * Proxy para APIs de IA (Cloudflare Worker).
+ * Proxy para la API de Claude (Cloudflare Worker).
  *
- * Sirve para que las claves NO viajen dentro del bundle de la aplicación:
- * viven aquí, como secretos del Worker.
+ * Sirve para que la clave NO viaje dentro del bundle de la aplicación:
+ * vive aquí, como secreto del Worker.
  *
  * Rutas:
- *   POST /        -> Groq (reescritura de la solución del incidente)
  *   POST /claude  -> Anthropic, Claude Haiku 5.5 (historia de usuario de raizal)
+ *   cualquier otra ruta -> 404
  *
  * Pasos (desde esta carpeta):
  *   1. npm install
  *   2. npm run dev                        (local; lee las claves de .dev.vars,
  *                                          copia .dev.vars.example)
  *   3. wrangler login                     (una sola vez)
- *   4. wrangler secret put GROQ_API_KEY       (clave gsk_...)
- *      wrangler secret put ANTHROPIC_API_KEY  (clave sk-ant-...)
+ *   4. wrangler secret put ANTHROPIC_API_KEY  (clave sk-ant-...)
  *   5. npm run deploy
- *   6. Copia la URL que imprime wrangler en environment.groqProxyUrl
+ *   6. Copia la URL que imprime wrangler + '/claude' en environment.claudeProxyUrl
  *
  * ORIGENES_PERMITIDOS limita quién puede usar el proxy. Ajusta la lista
  * con el dominio donde publicas la aplicación.
@@ -29,8 +28,6 @@ const ORIGENES_PERMITIDOS = [
   'http://localhost:4200',
   'http://localhost:4300',
 ];
-
-const URL_GROQ = 'https://api.groq.com/openai/v1/chat/completions';
 
 export default {
   async fetch(request, env) {
@@ -59,40 +56,9 @@ export default {
     if (pathname === '/claude') {
       return manejarClaude(request, env, cors);
     }
-    return manejarGroq(request, env, cors);
+    return json({ error: 'Ruta no encontrada' }, 404, cors);
   },
 };
-
-async function manejarGroq(request, env, cors) {
-  let cuerpo;
-  try {
-    cuerpo = await request.json();
-  } catch {
-    return json({ error: 'Cuerpo inválido' }, 400, cors);
-  }
-
-  // Solo se reenvían los campos esperados: el proxy no es una pasarela abierta.
-  const carga = {
-    model: cuerpo.model,
-    messages: cuerpo.messages,
-    temperature: cuerpo.temperature ?? 0.3,
-    max_completion_tokens: Math.min(cuerpo.max_completion_tokens ?? 1200, 2000),
-  };
-
-  const respuesta = await fetch(URL_GROQ, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${env.GROQ_API_KEY}`,
-    },
-    body: JSON.stringify(carga),
-  });
-
-  return new Response(respuesta.body, {
-    status: respuesta.status,
-    headers: { ...cors, 'Content-Type': 'application/json' },
-  });
-}
 
 const MODELO_CLAUDE = 'claude-haiku-5-5';
 const TIPOS_IMAGEN = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];

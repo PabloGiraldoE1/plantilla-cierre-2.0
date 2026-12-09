@@ -66,6 +66,16 @@
               </button>
             </div>
 
+            @if (sinRaizales()) {
+              <p class="aviso-vacio" role="status">
+                <app-icon name="info" [size]="16" />
+                <span>
+                  Sin raizales configurados para {{ equipo().nombre }} — se agregarán
+                  próximamente. Puedes escribir OTRO para registrar el motivo manualmente.
+                </span>
+              </p>
+            }
+
             <!-- Sugerencias -->
             @if (mostrarSugerenciasRaizal()) {
               <ul class="sugerencias-raizal" id="sugerencias-raizal" role="listbox">
@@ -183,11 +193,7 @@
 
             <span class="field-hint">
               <app-icon name="bulb" />
-              @if (iaDisponible) {
-                Al generar el texto, la redacción se mejora automáticamente con IA.
-              } @else {
-                El mensaje de cierre se agrega automáticamente.
-              }
+              El mensaje de cierre se agrega automáticamente.
             </span>
           </div>
 
@@ -206,15 +212,8 @@
             type="button"
             class="btn btn-primary"
             (click)="generarTexto()"
-            [disabled]="generandoTexto()"
-            [attr.aria-busy]="generandoTexto()"
           >
-            @if (generandoTexto()) {
-              <span class="ia-girando"><app-icon name="refresh" [size]="16" /></span>
-              Mejorando con IA…
-            } @else {
-              <app-icon name="file-text" /> Generar Texto
-            }
+            <app-icon name="file-text" /> Generar Texto
           </button>
           <button type="button" class="btn btn-success" (click)="guardarIncidente()">
             <app-icon name="save" /> Guardar
@@ -508,7 +507,13 @@
           </div>
         }
         @if (raizalesModal().length === 0) {
-          <div class="raizales-vacio">Sin resultados para tu búsqueda.</div>
+          @if (sinRaizales()) {
+            <div class="raizales-vacio" role="status">
+              Sin raizales configurados para {{ equipo().nombre }} — se agregarán próximamente.
+            </div>
+          } @else {
+            <div class="raizales-vacio">Sin resultados para tu búsqueda.</div>
+          }
         }
       </div>
     </div>

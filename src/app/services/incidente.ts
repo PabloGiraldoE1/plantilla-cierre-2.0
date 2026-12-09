@@ -1,5 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { IconName } from '../components/icon/icon';
+import { EquipoService } from './equipo';
 
 export interface AppTicketSection {
   key: string;
@@ -24,7 +25,10 @@ export interface AppTicketSection {
   providedIn: 'root',
 })
 export class IncidenteService {
-  public readonly agrupadoresPorCategoria: { [key: string]: string[] } = {
+  private readonly equipoService = inject(EquipoService);
+
+  /** Catálogo base (equipos con `usaCatalogosBase`). */
+  private readonly agrupadoresBase: { [key: string]: string[] } = {
     ALERTAMIENTO: [
       'Reportes Dynatrace Cotizador',
       'Reportes Dynatrace AUS',
@@ -139,7 +143,15 @@ export class IncidenteService {
     OTROS: ['Tareas DMS', 'Consulta de Pólizas', 'Validación de Oportunidades'],
   };
 
-  public readonly opcionesAgrupador: string[] = Object.values(this.agrupadoresPorCategoria).flat();
+  /** Agrupadores del equipo activo: base, o los propios del equipo (vacío si no tiene). */
+  get agrupadoresPorCategoria(): { [key: string]: string[] } {
+    const config = this.equipoService.equipo();
+    return config.usaCatalogosBase ? this.agrupadoresBase : (config.agrupadoresPorCategoria ?? {});
+  }
+
+  get opcionesAgrupador(): string[] {
+    return Object.values(this.agrupadoresPorCategoria).flat();
+  }
 
   /** Agrupadores que solo aplican a ciertos aplicativos. Los que no están aquí aplican a todos. */
   private readonly aplicativosPorAgrupador: { [agrupador: string]: string[] } = {
@@ -153,6 +165,21 @@ export class IncidenteService {
   }
 
   crearSecciones(): AppTicketSection[] {
+    const config = this.equipoService.equipo();
+    if (!config.usaCatalogosBase) {
+      // Copias nuevas: las secciones guardan estado mutable de la UI.
+      return (config.secciones ?? []).map((s) => ({
+        ...s,
+        aplicativos: [...s.aplicativos],
+        procesos: [...s.procesos],
+        agrupadores: [...s.agrupadores],
+        sugerencias: [],
+      }));
+    }
+    return this.seccionesBase();
+  }
+
+  private seccionesBase(): AppTicketSection[] {
     return [
       {
         key: 'PROCESOS_CAPACITACION',

@@ -2,6 +2,7 @@ import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Observable, of } from 'rxjs';
 import { map } from 'rxjs/operators';
+import { EquipoService } from './equipo';
 
 export interface HURaizal {
   id?: number;
@@ -20,7 +21,13 @@ export class BackendApiService {
   private platformId = inject(PLATFORM_ID);
   private isBrowser = isPlatformBrowser(this.platformId);
 
-  private readonly STORAGE_KEY_RAIZALES = 'raizales_custom_cache';
+  private readonly equipoService = inject(EquipoService);
+  private readonly CLAVE_BASE_RAIZALES = 'raizales_custom_cache';
+
+  // Clave por equipo: Suscripción conserva la original (sufijo vacío).
+  private get STORAGE_KEY_RAIZALES(): string {
+    return this.equipoService.clave(this.CLAVE_BASE_RAIZALES);
+  }
 
   // Lista estática de HU Raizales predefinidas
   readonly raizalesPredefinidas: HURaizal[] = [
@@ -360,9 +367,10 @@ export class BackendApiService {
   }
 
   obtenerTodasLasRaizales(): Observable<HURaizal[]> {
-    return this.obtenerRaizalesCustom().pipe(
-      map((customRaizales) => [...this.raizalesPredefinidas, ...customRaizales]),
-    );
+    // El catálogo se resuelve al llamar (lectura síncrona del equipo activo).
+    const config = this.equipoService.equipo();
+    const base = config.usaCatalogosBase ? this.raizalesPredefinidas : (config.raizales ?? []);
+    return this.obtenerRaizalesCustom().pipe(map((customRaizales) => [...base, ...customRaizales]));
   }
 
   crearRaizalCustom(raizal: HURaizal): Observable<any> {

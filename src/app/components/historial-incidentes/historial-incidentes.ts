@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, effect, inject, signal, untracked } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -6,6 +6,7 @@ import { Storage } from '../../services/storage';
 import { IncidenteCompartido } from '../../services/incidente-compartido';
 import { Incidente } from '../../models/incidente';
 import { Icon } from '../icon/icon';
+import { EquipoService } from '../../services/equipo';
 
 const MENSAJE_CIERRE =
   'Ha sido un gusto ayudarte. En breve recibirás un correo con la resolución del incidente y una breve encuesta de satisfacción. Solo tomará 3 minutos y tus comentarios nos ayudan a mejorar. ¡Gracias por tu confianza!';
@@ -17,40 +18,57 @@ const MENSAJE_CIERRE =
   styleUrl: './historial-incidentes.scss',
 })
 export class HistorialIncidentes implements OnInit {
-  historial: Incidente[] = [];
-  filteredHistorial: Incidente[] = [];
+  private readonly storageService = inject(Storage);
+  private readonly incidenteCompartido = inject(IncidenteCompartido);
+  private readonly router = inject(Router);
+  private readonly equipoService = inject(EquipoService);
+
+  readonly equipo = this.equipoService.equipo;
+  readonly historial = signal<Incidente[]>([]);
+  readonly filteredHistorial = signal<Incidente[]>([]);
   searchTerm: string = '';
   toastMessage: string = '';
   mostrarToast: boolean = false;
 
-  constructor(
-    private storageService: Storage,
-    private incidenteCompartido: IncidenteCompartido,
-    private router: Router,
-  ) {}
+  private equipoPrevio = this.equipoService.equipoId();
+
+  constructor() {
+    // Al cambiar de equipo se relee el historial (el almacenamiento es por equipo).
+    effect(() => {
+      const id = this.equipoService.equipoId();
+      if (id === this.equipoPrevio) return;
+      this.equipoPrevio = id;
+      untracked(() => {
+        this.cargarHistorial();
+        this.buscar();
+      });
+    });
+  }
 
   ngOnInit(): void {
     this.cargarHistorial();
   }
 
   cargarHistorial(): void {
-    this.historial = this.storageService.obtenerHistorial();
-    this.filteredHistorial = [...this.historial];
+    this.historial.set(this.storageService.obtenerHistorial());
+    this.filteredHistorial.set([...this.historial()]);
   }
 
   buscar(): void {
     if (!this.searchTerm) {
-      this.filteredHistorial = [...this.historial];
+      this.filteredHistorial.set([...this.historial()]);
       return;
     }
     const term = this.searchTerm.toLowerCase();
-    this.filteredHistorial = this.historial.filter(
+    this.filteredHistorial.set(
+      this.historial().filter(
       (inc) =>
         inc.causaError?.toLowerCase().includes(term) ||
         inc.huRaizal?.toLowerCase().includes(term) ||
         inc.huRaizalOtro?.toLowerCase().includes(term) ||
         inc.causaRaiz?.toLowerCase().includes(term) ||
         inc.descripcionSolucion?.toLowerCase().includes(term),
+      ),
     );
   }
 

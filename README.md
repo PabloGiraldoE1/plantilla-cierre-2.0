@@ -6,61 +6,92 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue?style=for-the-badge&logo=typescript)
 ![SCSS](https://img.shields.io/badge/SCSS-Styles-pink?style=for-the-badge&logo=sass)
 
-**Sistema web profesional para gestión y cierre de incidentes**
+**Aplicación web para registrar y cerrar incidentes de soporte, generar textos de cierre y redactar historias Raizales.**
 
 </div>
 
 ---
 
-## ✨ Características Principales
+## ✨ Características
 
-- 📝 **Formulario Inteligente** - Validaciones en tiempo real con Reactive Forms
-- 💾 **Historial Persistente** - Almacenamiento local de todos los incidentes
-- 🔍 **Búsqueda Avanzada** - Filtros por múltiples criterios
-- 📊 **Estadísticas** - Panel con métricas en tiempo real
-- 🎨 **Diseño Moderno** - Interfaz responsive 100% adaptable
-- 🚀 **Autocompletado** - Sugerencias inteligentes mientras escribes
-- 📋 **Copia Rápida** - Al portapapeles con un clic
+- 📝 **Plantilla de Cierre** – formulario con validaciones (Reactive Forms) que genera el texto de cierre listo para copiar.
+- 👥 **Selector de equipo** – Plataforma Suscripcion, Canales Masivos y Canal Digital Venta; cada equipo tiene su propio historial y raizales propias.
+- 🧩 **Raizales** – formulario técnico que genera la historia INVEST/Gherkin con Claude (Haiku 5.5) y la divide en **Descripción** y **Criterios de Aceptación**, cada una con su botón de copiar.
+- 📚 **Historial** – guarda cierres y muestra el total de registros, con búsqueda y filtro por aplicativo.
+- 🗂️ **Agrupadores** – catálogo por categoría y generador de *External Ticket*.
+- 🔎 **Autocompletado** – sugerencias de Raizales y agrupadores mientras escribes.
+- 🌗 **Tema claro / oscuro / sistema** – la preferencia se guarda en el navegador.
+- ♿ **Accesible** – pensado para cumplir WCAG AA y pasar axe-core.
 
-## 🚀 Inicio Rápido
+## 🧭 Rutas
 
-### Instalación
+| Ruta                 | Pantalla                                 |
+| -------------------- | ---------------------------------------- |
+| `/formulario`        | Plantilla de Cierre (ruta por defecto)   |
+| `/plantilla-tecnica` | Raizales                                 |
+| `/historial`         | Historial                                |
+| `/agrupadores`       | Agrupadores y generador de External Ticket |
 
-```bash
-# Instalar dependencias
+La app usa *hash routing* (`withHashLocation()`), compatible con GitHub Pages.
+
+## 🚀 Inicio rápido
+
+### Requisitos
+
+- Node.js y npm (el proyecto usa `packageManager: npm@11.6.2`).
+
+### Instalación y ejecución
+
+```powershell
 npm install
-
-# Ejecutar en desarrollo
-ng serve
-
-# Abrir en navegador: http://localhost:4200
+npm start          # ng serve -> http://localhost:4200
 ```
 
-### Compilar para Producción
+### Compilar
 
-```bash
-ng build --configuration production
+```powershell
+npm run build                          # build por defecto (producción)
+ng build --configuration development   # build de desarrollo
 ```
 
-## 🧪 Desarrollo local
+Salida: `dist/incidentes-angular/browser`.
 
-```bash
-# App (http://localhost:4200)
-npm start
+### Tests
+
+```powershell
+npm test           # ng test (Vitest + jsdom)
 ```
 
-La mejora con IA y la historia de Raizales pasan por un proxy (Cloudflare Worker) en `proxy-groq/`. Para probarlo en local:
+Specs actuales: `services/claude.spec.ts`, `services/equipo.spec.ts`, `services/incidente.spec.ts` y `components/plantilla-tecnica/texto-historia.spec.ts`.
 
-```bash
+## ⚙️ Configuración
+
+### Raizales (Claude)
+
+`claudeProxyUrl` apunta a la ruta `/claude` del Worker. La clave de Anthropic vive **solo en el Worker**; no hay campo de clave en ningún `environment`.
+
+En desarrollo, `ng serve` usa `src/environments/environment.development.ts` (`http://localhost:8787/claude`).
+
+## ☁️ Proxy (Cloudflare Worker)
+
+`proxy-groq/worker.js` expone una sola ruta (cualquier otra responde 404):
+
+| Método y ruta | Uso                                  | Secreto requerido  |
+| ------------- | ------------------------------------ | ------------------ |
+| `POST /claude`| Historia Raizales (Claude Haiku 5.5) | `ANTHROPIC_API_KEY`|
+
+### Desarrollo local del proxy
+
+```powershell
 cd proxy-groq
 npm install
 # Crear .dev.vars a partir de .dev.vars.example y completar las claves
 npm run dev        # http://localhost:8787
 ```
 
-### Producción del proxy
+### Publicar el proxy
 
-```bash
+```powershell
 cd proxy-groq
 npx wrangler secret put ANTHROPIC_API_KEY
 npm run deploy
@@ -76,182 +107,103 @@ npm run build
 .\deploy-github-pages.ps1
 ```
 
-## 📂 Estructura del Proyecto
+## 💾 Datos guardados en el navegador
+
+Todo se guarda en `localStorage`; no hay backend propio.
+
+| Clave                   | Contenido                                                     |
+| ----------------------- | ------------------------------------------------------------- |
+| `incidentes_historial`  | Cierres guardados (`Incidente[]`)                             |
+| `plantillas_tecnicas`   | Plantillas Raizales guardadas (`PlantillaTecnica[]`)          |
+| `raizales_custom_cache` | Raizales añadidos por el usuario (`HURaizal[]`)               |
+| `tema_preferido`        | `light` \| `dark` \| `system`                                 |
+
+Las imágenes de Raizales no se guardan: se redimensionan en el navegador y se envían solo para la generación.
+
+## 📂 Estructura del proyecto
 
 ```
-incidentes-angular/
-├── src/app/
-│   ├── components/
-│   │   ├── formulario-incidente/    # Formulario principal
-│   │   ├── historial-incidentes/    # Historial y estadísticas
-│   │   ├── plantilla-tecnica/       # Raizales (historia INVEST/Gherkin)
-│   │   └── lista-agrupadores/       # Catálogo de agrupadores
-│   ├── services/
-│   │   ├── incidente.ts             # Lógica de negocio
-│   │   └── storage.ts               # Persistencia LocalStorage
-│   └── models/
-│       └── incidente.ts             # Interfaces TypeScript
-├── proxy-groq/                      # Cloudflare Worker (Groq y Claude)
-├── deploy-github-pages.ps1          # Script de despliegue
+plantilla-cierre-2.0/
+├── src/
+│   ├── app/
+│   │   ├── components/
+│   │   │   ├── formulario-incidente/   # Plantilla de Cierre
+│   │   │   ├── plantilla-tecnica/      # Raizales (historia INVEST/Gherkin)
+│   │   │   ├── historial-incidentes/   # Historial y búsqueda
+│   │   │   ├── lista-agrupadores/      # Agrupadores y External Ticket
+│   │   │   └── icon/                   # Iconos SVG (<app-icon>)
+│   │   ├── services/
+│   │   │   ├── incidente.ts            # Catálogo y lógica de agrupadores
+│   │   │   ├── storage.ts              # Persistencia de cierres y plantillas
+│   │   │   ├── backend-api.ts          # Raizales (predefinidos + personalizados)
+│   │   │   ├── equipo.ts               # Equipo activo (catálogos y claves de almacenamiento)
+│   │   │   ├── claude.ts               # Cliente de historia Raizales
+│   │   │   ├── incidente-compartido.ts # Estado entre rutas
+│   │   │   └── theme.ts                # Tema claro/oscuro
+│   │   └── models/                     # Interfaces Incidente y PlantillaTecnica
+│   ├── environments/                   # Claves/URLs (environment.ts y development)
+│   └── styles.scss                     # Tokens de color, espaciado y tipografía
+├── proxy-groq/                         # Cloudflare Worker (proxy de Claude)
+├── AGENTS.md                           # Guía de desarrollo para asistentes IA
+└── deploy-github-pages.ps1             # Script de despliegue
 ```
 
 ## 🛠️ Tecnologías
 
-| Tecnología        | Versión | Uso                         |
-| ----------------- | ------- | --------------------------- |
-| Angular           | 21      | Framework principal         |
-| TypeScript        | 5.9     | Lenguaje                    |
-| SCSS              | -       | Estilos                     |
-| Reactive Forms    | -       | Formularios                 |
-| LocalStorage      | -       | Persistencia                |
-| Cloudflare Worker | -       | Proxy de IA (Groq y Claude) |
+| Tecnología        | Versión | Uso                              |
+| ----------------- | ------- | -------------------------------- |
+| Angular           | 21      | Framework principal              |
+| TypeScript        | 5.9     | Lenguaje                         |
+| SCSS              | -       | Estilos y tokens de tema         |
+| Reactive Forms    | -       | Formularios                      |
+| Vitest            | 4       | Tests unitarios                  |
+| localStorage      | -       | Persistencia                     |
+| Cloudflare Worker | -       | Proxy de IA (Claude)             |
 
-## 📊 Características Detalladas
+## 🛟 Solución de problemas
 
-### Formulario de Incidentes
+### La aplicación no carga o faltan dependencias
 
-✅ **Validaciones en Tiempo Real**
-
-- Campos obligatorios marcados con *
-- Mensajes de error específicos
-- Prevención de valores inválidos
-
-✅ **Autocompletado Inteligente**
-
-- Catálogo predefinido de agrupadores
-- Filtrado mientras escribes
-- Selección con un clic
-
-✅ **Generación Automática**
-
-- External Ticket actualizado en tiempo real
-- Texto formateado listo para copiar
-- Vista previa instantánea
-
-### Raizales (Plantilla Técnica)
-
-Campos: Aplicación Afectada, Título Raizal, Contexto técnico del error e Imágenes (opcionales). Genera una historia INVEST/Gherkin con Claude Haiku 5.5 a través del proxy.
-
-### Historial de Incidentes
-
-📊 **Panel de Estadísticas**
-
-- Total de incidentes guardados
-- Número de aplicativos únicos
-- Visualización en tiempo real
-
-🔍 **Búsqueda y Filtros**
-
-- Buscar por texto en múltiples campos
-- Filtrar por aplicativo específico
-- Resultados instantáneos
-
-## 🎨 Capturas
-
-<div align="center">
-
-### Vista del Formulario
-
-_Interfaz moderna con validaciones en tiempo real_
-
-### Panel de Historial
-
-_Gestión completa de todos los incidentes_
-
-</div>
-
-## 🔄 Flujo de Trabajo
-
-```mermaid
-graph LR
-A[Llenar Formulario] --> B[Validar Datos]
-B --> C[Generar Texto]
-C --> D[Guardar Incidente]
-D --> E[Ver Historial]
-E --> F[Copiar]
-```
-
-1. **Crear** → Llenar formulario con validaciones
-2. **Generar** → Ver preview del texto
-3. **Guardar** → Almacenar en historial
-4. **Consultar** → Buscar y filtrar
-5. **Copiar** → Llevar el texto al portapapeles
-
-## 🎯 Comandos Útiles
-
-```bash
-# Desarrollo
-ng serve                 # Servidor de desarrollo
-ng serve --open          # Abrir en navegador
-ng serve --port 4300     # Puerto personalizado
-
-# Compilación
-ng build                 # Build desarrollo
-ng build --configuration production  # Build producción
-
-# Mantenimiento
-ng test                  # Tests unitarios
-```
-
-## 🐛 Solución de Problemas
-
-### ¿La aplicación no carga?
-
-```bash
-# Limpiar y reinstalar
-rm -rf node_modules
+```powershell
+Remove-Item -Recurse -Force node_modules
 npm install
 ```
 
-### ¿Errores al compilar?
+### Errores al compilar
 
-```bash
-# Limpiar caché de Angular
-rm -rf .angular
-ng build
+```powershell
+Remove-Item -Recurse -Force .angular
+npm run build
 ```
+
+### Raizales (IA) no responde
+
+- Revisa que `claudeProxyUrl` apunte al Worker desplegado (o a `localhost:8787` en desarrollo).
+- Revisa que los secretos del Worker estén cargados (`ANTHROPIC_API_KEY`).
 
 ## 🤝 Contribuir
 
-¿Quieres mejorar el proyecto? ¡Genial!
+1. Crea una rama: `git checkout -b feature/mejora`
+2. Haz tus cambios y ejecuta `npx prettier --write .` (configurado en `package.json`)
+3. Commit: `git commit -m "feat: descripción del cambio"`
+4. Push y abre un Pull Request
 
-1. Fork el proyecto
-2. Crea una rama: `git checkout -b feature/mejora`
-3. Commit: `git commit -m 'Agregar mejora'`
-4. Push: `git push origin feature/mejora`
-5. Abre un Pull Request
+## 📝 Historial de cambios
 
-## 📝 Changelog
+El historial completo está en `git log`. Cambios recientes:
 
-### v2.0.0 (2026-01-21)
-
-- ✅ Migración completa a Angular
-- ✅ Historial con LocalStorage
-- ✅ Búsqueda y filtros avanzados
-- ✅ Diseño responsive moderno
-
-### v1.0.0 (Original)
-
-- Formulario básico con JavaScript vanilla
-- Generación de texto
-- Estilos CSS básicos
+- Raizales: historia generada por Claude, división en Descripción y Criterios de Aceptación, campos Incidentes y Solución Puntual.
+- Agrupadores: restricción de `PeriodStart` a Cotizador Autos y nuevo proceso Modificaciones.
+- Mejora con IA de la solución vía Cloudflare Worker.
 
 ## 📄 Licencia
 
-Este proyecto es de uso interno. Todos los derechos reservados.
-
-## 👨‍💻 Autor
-
-Sistema desarrollado para gestión profesional de incidentes.
-
-Desarrollado con ❤️ usando Angular 21 y TypeScript
+Uso interno. Todos los derechos reservados.
 
 ---
 
 <div align="center">
 
-**🌟 Dale una estrella si te fue útil**
-
-[Reportar Bug](../../issues) · [Solicitar Feature](../../issues)
+[Reportar bug](../../issues) · [Solicitar función](../../issues)
 
 </div>

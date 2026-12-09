@@ -6,19 +6,28 @@
     </p>
   </div>
 
-  <!-- Controles globales -->
-  <div class="global-controls">
-    <button type="button" class="btn-ctrl" (click)="expandirTodas()">
-      <app-icon name="plus" /> Expandir Todas
-    </button>
-    <button type="button" class="btn-ctrl btn-ctrl-secondary" (click)="colapsarTodas()">
-      <app-icon name="minus" /> Colapsar Todas
-    </button>
-  </div>
+  @if (secciones().length === 0) {
+    <p class="estado-vacio" role="status">
+      <app-icon name="info" [size]="18" />
+      <span>
+        Agrupadores en construcción para {{ equipo().nombre }} — se agregarán próximamente.
+      </span>
+    </p>
+  } @else {
+    <!-- Controles globales -->
+    <div class="global-controls">
+      <button type="button" class="btn-ctrl" (click)="expandirTodas()">
+        <app-icon name="plus" /> Expandir Todas
+      </button>
+      <button type="button" class="btn-ctrl btn-ctrl-secondary" (click)="colapsarTodas()">
+        <app-icon name="minus" /> Colapsar Todas
+      </button>
+    </div>
+  }
 
   <!-- Secciones por Aplicación -->
   <div class="secciones-container">
-    @for (seccion of secciones; track seccion) {
+    @for (seccion of secciones(); track seccion) {
       <div class="seccion-app">
         <!-- Header Colapsable -->
         <button

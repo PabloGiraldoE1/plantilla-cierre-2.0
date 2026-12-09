@@ -2,17 +2,26 @@ import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Incidente } from '../models/incidente';
 import { PlantillaTecnica } from '../models/plantilla-tecnica';
+import { EquipoService } from './equipo';
 
 @Injectable({
   providedIn: 'root',
 })
 export class Storage {
-  private readonly STORAGE_KEY = 'incidentes_historial';
-  private readonly STORAGE_KEY_TECNICA = 'plantillas_tecnicas';
+  private readonly equipoService = inject(EquipoService);
+  private readonly CLAVE_BASE = 'incidentes_historial';
+  private readonly CLAVE_BASE_TECNICA = 'plantillas_tecnicas';
   private platformId = inject(PLATFORM_ID);
   private isBrowser = isPlatformBrowser(this.platformId);
 
-  constructor() {}
+  // Claves por equipo: Suscripción conserva las originales (sufijo vacío).
+  private get STORAGE_KEY(): string {
+    return this.equipoService.clave(this.CLAVE_BASE);
+  }
+
+  private get STORAGE_KEY_TECNICA(): string {
+    return this.equipoService.clave(this.CLAVE_BASE_TECNICA);
+  }
 
   // Guardar incidente en localStorage
   guardarIncidente(incidente: Incidente): void {

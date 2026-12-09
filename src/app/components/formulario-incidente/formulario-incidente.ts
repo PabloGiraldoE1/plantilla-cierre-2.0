@@ -1,4 +1,13 @@
-import { Component, OnInit, OnDestroy, inject, signal, computed } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  effect,
+  inject,
+  signal,
+  computed,
+  untracked,
+} from '@angular/core';
 
 import {
   FormBuilder,
@@ -15,7 +24,7 @@ import { IncidenteCompartido } from '../../services/incidente-compartido';
 import { Incidente } from '../../models/incidente';
 import { BackendApiService, HURaizal } from '../../services/backend-api';
 import { Icon } from '../icon/icon';
-import { GroqError, GroqService } from '../../services/groq';
+import { EquipoService } from '../../services/equipo';
 
 const MENSAJE_CIERRE =
   'Ha sido un gusto ayudarte. En breve recibirás un correo con la resolución del incidente y una breve encuesta de satisfacción. Solo tomará 3 minutos y tus comentarios nos ayudan a mejorar. ¡Gracias por tu confianza!';
@@ -47,11 +56,30 @@ export class FormularioIncidente implements OnInit, OnDestroy {
   mostrarModalRaizales = signal<boolean>(false);
   filtroModalRaizales = signal<string>('');
 
-  // Mejora de texto con IA: se aplica automáticamente al generar el texto
-  private readonly groq = inject(GroqService);
-  readonly iaDisponible = this.groq.estaConfigurado;
-  /** true mientras Groq reescribe la descripción, antes de armar el texto final. */
-  readonly generandoTexto = signal<boolean>(false);
+  private readonly fb = inject(FormBuilder);
+  readonly incidenteService = inject(IncidenteService);
+  private readonly storageService = inject(Storage);
+  private readonly incidenteCompartido = inject(IncidenteCompartido);
+  private readonly backendApi = inject(BackendApiService);
+  private readonly equipoService = inject(EquipoService);
+
+  readonly equipo = this.equipoService.equipo;
+  /** Equipo sin catálogo de raizales: se muestra un aviso, pero se puede escribir manualmente. */
+  readonly sinRaizales = computed(() => this.raizalesDisponibles().length === 0);
+  private equipoPrevio = this.equipoService.equipoId();
+
+  constructor() {
+    // Al cambiar de equipo: se descarta el formulario y se relee el catálogo.
+    effect(() => {
+      const id = this.equipoService.equipoId();
+      if (id === this.equipoPrevio) return;
+      this.equipoPrevio = id;
+      untracked(() => {
+        this.limpiarFormulario();
+        this.cargarRaizales();
+      });
+    });
+  }
 
   // Modales
   mostrarModalCapacitacion = signal<boolean>(false);
@@ -169,14 +197,6 @@ export class FormularioIncidente implements OnInit, OnDestroy {
 
   causasRaiz = ['Identificada', 'Sin Identificar'];
 
-  constructor(
-    private fb: FormBuilder,
-    public incidenteService: IncidenteService,
-    private storageService: Storage,
-    private incidenteCompartido: IncidenteCompartido,
-    private backendApi: BackendApiService,
-  ) {}
-
   ngOnInit(): void {
     this.inicializarFormulario();
     this.cargarBorrador();
@@ -255,7 +275,7 @@ export class FormularioIncidente implements OnInit, OnDestroy {
   }
 
   // ===== GENERAR TEXTO =========================================
-  async generarTexto(): Promise<void> {
+  generarTexto(): void {
     if (this.formulario.invalid) {
       this.showToast('Por favor completa todos los campos obligatorios');
       this.marcarCamposComoTocados();
@@ -276,7 +296,7 @@ export class FormularioIncidente implements OnInit, OnDestroy {
       ? v.huRaizalOtro?.trim() || 'Sin especificar'
       : this.incidenteService.extraerNumeroRaizal(v.huRaizal);
 
-    const descripcion = await this.mejorarDescripcionSiAplica(v.descripcionSolucion);
+    const descripcion = (v.descripcionSolucion || '').trim();
 
     this.textoGenerado = `* Causa del Error: ${v.causaError}
 * HU Raizal / Mejora: ${raizalTexto}
@@ -286,30 +306,6 @@ export class FormularioIncidente implements OnInit, OnDestroy {
 ${MENSAJE_CIERRE}
 
 * Confirmar Operatividad del Usuario Afectado: ${v.confirmacionUsuario}`.trim();
-  }
-
-  /**
-   * Mejora la redacción con Groq cuando está configurado. Si Groq no está
-   * disponible o falla, devuelve el texto original tal cual escribió el
-   * analista: nunca bloquea la generación del cierre.
-   */
-  private async mejorarDescripcionSiAplica(descripcionOriginal: string): Promise<string> {
-    const original = (descripcionOriginal || '').trim();
-    if (!this.iaDisponible || !original) return original;
-
-    this.generandoTexto.set(true);
-    try {
-      return await this.groq.mejorarTexto(original);
-    } catch (error) {
-      const mensaje =
-        error instanceof GroqError
-          ? error.message
-          : 'No se pudo mejorar el texto; se usó la redacción original.';
-      this.showToast(mensaje);
-      return original;
-    } finally {
-      this.generandoTexto.set(false);
-    }
   }
 
   guardarIncidente(): void {
@@ -334,7 +330,14 @@ ${MENSAJE_CIERRE}
   }
 
   limpiarFormulario(): void {
-    this.formulario.reset({ confirmacionUsuario: 'Si' });
+    this.formulario.reset({
+      causaError: '',
+      huRaizal: '',
+      huRaizalOtro: '',
+      causaRaiz: '',
+      descripcionSolucion: '',
+      confirmacionUsuario: 'Si',
+    });
     this.textoGenerado = '';
     this.mostrarCampoOtro.set(false);
     this.busquedaRaizal.set('');

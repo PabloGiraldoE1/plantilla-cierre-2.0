@@ -9,7 +9,7 @@
       </span>
       <span class="brand-text">
         <span class="brand-title">{{ title }}</span>
-        <span class="brand-sub">Mesa de servicio</span>
+        <span class="brand-sub">Mesa de servicio · {{ equipo().nombre }}</span>
       </span>
     </a>
 
@@ -43,6 +43,18 @@
           </li>
         }
       </ul>
+
+      <div class="equipo-selector">
+        <label class="equipo-label" for="equipo-select">
+          <app-icon name="users" [size]="16" />
+          <span class="equipo-label-text">Equipo</span>
+        </label>
+        <select id="equipo-select" class="equipo-select" (change)="cambiarEquipo($event)">
+          @for (e of equipos; track e.id) {
+            <option [value]="e.id" [selected]="e.id === equipoId()">{{ e.nombre }}</option>
+          }
+        </select>
+      </div>
 
       <button
         type="button"

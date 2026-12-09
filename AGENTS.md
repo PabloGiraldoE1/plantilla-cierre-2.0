@@ -14,8 +14,8 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 | `src/app/services/`               | Seven singleton services                                       |
 | `src/app/components/icon/`        | `Icon` — inline SVG icon component (`<app-icon name="…" />`)   |
 | `src/app/models/`                 | `Incidente` and `PlantillaTecnica` interfaces                  |
-| `src/environments/environment.ts` | Groq credentials (API key or proxy URL) and model id           |
-| `proxy-groq/`                     | Optional Cloudflare Worker that keeps the Groq key server-side |
+| `src/environments/environment.ts` | `claudeProxyUrl` (Claude proxy route); never any API key       |
+| `proxy-groq/`                     | Cloudflare Worker (route `/claude` only) that keeps the Anthropic key server-side; folder name kept to avoid a redeploy |
 
 ## Architecture
 
@@ -39,7 +39,7 @@ All routes are **lazy-loaded** via `loadComponent` and carry a `title`. Keep tha
 | `services/backend-api.ts`          | `BackendApiService`   | localStorage CRUD for `HURaizal` (predefined list + custom); also houses the `HURaizal` interface                                                                    |
 | `services/incidente-compartido.ts` | `IncidenteCompartido` | Signal-based state for passing an `Incidente` (recover to form) or `Partial<Incidente>` draft across routes                                                          |
 | `services/theme.ts`                | `ThemeService`        | Signal-based light/dark/system theme; persists to `tema_preferido` and writes `data-theme` on `<html>`                                                               |
-| `services/groq.ts`                 | `GroqService`         | Rewrites the incident solution text through Groq; throws `GroqError` with a ready-to-show Spanish message                                                            |
+| `services/equipo.ts`               | `EquipoService`       | Active team (`equipoId` signal, `equipo` computed, `seleccionar`, `clave(base)`); persisted in `equipo_seleccionado`. Team config lives in `models/equipo.ts` (`EQUIPOS`) |
 | `services/claude.ts`               | `ClaudeService`       | Generates the Raizal story through the Claude proxy (`generarHistoria`); throws `ClaudeError` with a ready-to-show Spanish message. Never sends keys or auth headers |
 
 ### Models
@@ -78,6 +78,11 @@ interface PlantillaTecnica {
 | `plantillas_tecnicas`   | `PlantillaTecnica[]`                                                     |
 | `raizales_custom_cache` | `HURaizal[]` (user-added only; predefined list is in `IncidenteService`) |
 | `tema_preferido`        | `light` \| `dark` \| `system` — theme preference                         |
+| `equipo_seleccionado`   | `EquipoId` — active team (`suscripcion` by default)                      |
+
+## Equipos
+
+The navbar `<select>` (`EquipoService`) picks one of three teams: `suscripcion` (Plataforma Suscripcion), `canales-masivos`, `canal-digital-venta`. Each `EquipoConfig` in `models/equipo.ts` carries `usaCatalogosBase`, `storageSufijo` and optional `raizales`, `agrupadoresPorCategoria`, `secciones`. Suscripcion uses the base catalogues and the original localStorage keys (empty suffix); the other two start with empty catalogues (empty states in the UI) and store `incidentes_historial`, `plantillas_tecnicas` and `raizales_custom_cache` with their suffix (e.g. `incidentes_historial-canales-masivos`). To add data to a team, fill its optional fields in `EQUIPOS` — no logic changes needed. Components must read catalogues through the services inside a `computed`/`effect` on `equipoId` so they react to team changes. Switching team clears the shared draft/recovered incident.
 
 ## Browser APIs
 
@@ -142,19 +147,6 @@ Use `<app-icon name="…" />` (see `components/icon/icon.ts`) instead of emojis.
 ### Accessibility checks
 
 All four routes pass axe-core with zero violations in both themes. Keep it that way: clickable elements are `<button>`, sortable table headers carry `aria-sort`, modals use `role="dialog"` + `aria-modal` + `aria-labelledby`, toasts use `role="status"`, and every form control has an associated `<label for>` (radio groups use `<fieldset><legend>`).
-
-## Groq — mejora automática de la redacción
-
-`FormularioIncidente.generarTexto()` sends the solution field to Groq and uses the rewrite directly in the generated closure text — there is no separate "improve" button or preview step; it happens as part of clicking "Generar Texto". While Groq responds, the button shows a spinner ("Mejorando con IA…") and is disabled. If Groq fails or isn't configured, `generarTexto()` falls back to the analyst's original text and still produces the closing text — it never blocks on Groq.
-
-Configure **one** of the two fields in `src/environments/environment.ts`:
-
-- `groqApiKey` — the browser calls Groq directly. **The key ends up in the published bundle and is readable by anyone who opens the site.** Groq's free tier needs no credit card, so the exposure costs no money, but a leaked key can be used until it is rotated, and GitHub's secret scanning may revoke it if it is committed to a public repo.
-- `groqProxyUrl` — the browser calls your own proxy, which holds the key. `proxy-groq/worker.js` is a ready Cloudflare Worker; its header comment has the deploy steps. When this field is set, `GroqService` never sends an `Authorization` header.
-
-With both fields empty `iaDisponible` is `false`, `generarTexto()` skips Groq entirely, and the rest of the app works normally. Rate limits live at `console.groq.com/settings/limits`; the free tier resets on its own (no monthly quota to renew) and returns HTTP 429 when exhausted.
-
-Model ids change: check `console.groq.com/docs/models` before switching `groqModelo`. As of September 2026 the Llama models are Enterprise-only and `openai/gpt-oss-20b` is the fast production model.
 
 ## Claude — historia de Raizales
 

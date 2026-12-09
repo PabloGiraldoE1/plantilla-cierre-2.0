@@ -1,8 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { IncidenteService, AppTicketSection } from '../../services/incidente';
 import { Icon } from '../icon/icon';
+import { EquipoService } from '../../services/equipo';
 
 @Component({
   selector: 'app-lista-agrupadores',
@@ -10,16 +11,18 @@ import { Icon } from '../icon/icon';
   templateUrl: './lista-agrupadores.html',
   styleUrl: './lista-agrupadores.scss',
 })
-export class ListaAgrupadores implements OnInit {
-  secciones: AppTicketSection[] = [];
+export class ListaAgrupadores {
+  readonly incidenteService = inject(IncidenteService);
+  private readonly equipoService = inject(EquipoService);
+
+  readonly equipo = this.equipoService.equipo;
+  /** Se regenera al cambiar de equipo (crearSecciones lee el equipo activo). */
+  readonly secciones = computed<AppTicketSection[]>(() => {
+    this.equipoService.equipoId();
+    return this.incidenteService.crearSecciones();
+  });
   toastMessage: string = '';
   mostrarToast: boolean = false;
-
-  constructor(public incidenteService: IncidenteService) {}
-
-  ngOnInit(): void {
-    this.secciones = this.incidenteService.crearSecciones();
-  }
 
   toggleSeccion(seccion: AppTicketSection): void {
     seccion.isOpen = !seccion.isOpen;
@@ -120,11 +123,11 @@ export class ListaAgrupadores implements OnInit {
   }
 
   expandirTodas(): void {
-    this.secciones.forEach((s) => (s.isOpen = true));
+    this.secciones().forEach((s) => (s.isOpen = true));
   }
 
   colapsarTodas(): void {
-    this.secciones.forEach((s) => {
+    this.secciones().forEach((s) => {
       s.isOpen = false;
       s.mostrarListaAgrupadores = false;
     });
