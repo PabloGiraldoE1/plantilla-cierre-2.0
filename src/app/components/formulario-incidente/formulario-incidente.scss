@@ -3,6 +3,8 @@
 // Paleta: Navy · Indigo · Cyan · Emerald
 // ===================================================
 
+@use '../../estilos/efectos' as fx;
+
 // Tokens de diseño
 $indigo: var(--color-indigo);
 $indigo-dark: var(--color-indigo-dark);
@@ -29,34 +31,63 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 .formulario-container {
   max-width: 1420px;
   margin: 0 auto;
-  padding: 20px;
+  padding: var(--space-5);
   font-family: var(--font-body);
 
-  // ===== TÍTULO PRINCIPAL =================================
+  // ===== ENCABEZADO DE PÁGINA =============================
+  // Alineado a la izquierda, con barra de acento y subtítulo legible (AA).
   .page-header {
-    text-align: center;
-    margin-bottom: 28px;
+    position: relative;
+    margin-bottom: var(--space-8);
+    padding-bottom: var(--space-5);
+    border-bottom: 1px solid $border;
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: -1px;
+      width: 96px;
+      height: 4px;
+      border-radius: var(--radius-pill);
+      background: var(--vivid-gradient);
+      transform-origin: left;
+      animation: barra-acento 0.7s var(--ease-out) both;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &::after {
+        animation: none;
+      }
+    }
+  }
+
+  @keyframes barra-acento {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
   }
 
   h1 {
     font-family: var(--font-heading);
-    font-size: 2.1rem;
+    font-size: var(--text-3xl);
     font-weight: 800;
-    letter-spacing: -1px;
-    margin-bottom: 6px;
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+    margin-bottom: var(--space-2);
     background: var(--heading-gradient);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
-
-    @media (max-width: 768px) {
-      font-size: 1.5rem;
-    }
   }
 
   .page-subtitle {
-    color: $text-muted;
-    font-size: 0.92rem;
+    color: $text-soft;
+    font-size: var(--text-base);
+    max-width: 62ch;
     margin: 0;
   }
 
@@ -73,58 +104,66 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
   // ===== FORM SECTION =====================================
   .form-section {
-    background: $bg-card;
-    border-radius: 18px;
-    padding: 28px;
-    border: 1.5px solid $border;
-    box-shadow: $shadow-sm;
-    transition: $transition;
+    @include fx.tarjeta-3d;
+    @include fx.entrada(1);
+    padding: var(--space-8);
 
-    &:hover {
-      box-shadow: $shadow-md;
+    @media (max-width: 768px) {
+      padding: var(--space-5) var(--space-4);
     }
   }
 
   // ===== FIELDSET =========================================
   .fieldset {
-    border: 1.5px solid $border;
-    border-radius: 14px;
-    padding: 22px 20px 18px;
-    margin-bottom: 18px;
-    background: linear-gradient(135deg, rgba(67, 97, 238, 0.025) 0%, transparent 100%);
-    transition: border-color 0.2s;
+    border: 1px solid $border;
+    border-radius: var(--radius-md);
+    padding: var(--space-6) var(--space-5) var(--space-3);
+    margin-bottom: var(--space-5);
+    background: linear-gradient(135deg, var(--accent-soft) 0%, transparent 100%);
+    transition: border-color var(--dur) var(--ease);
+    @include fx.entrada(2);
+
+    &:nth-of-type(2) {
+      animation-delay: 180ms;
+    }
+    &:nth-of-type(3) {
+      animation-delay: 270ms;
+    }
+    &:nth-of-type(n + 4) {
+      animation-delay: 360ms;
+    }
 
     &:hover {
-      border-color: rgba(67, 97, 238, 0.3);
+      border-color: var(--accent-border);
     }
 
     legend {
       font-family: var(--font-heading);
       color: var(--brand-text);
       font-weight: 700;
-      font-size: 0.95rem;
-      padding: 0 12px;
-      letter-spacing: 0.2px;
+      font-size: var(--text-lg);
+      padding: 0 var(--space-3);
+      letter-spacing: -0.01em;
     }
   }
 
   // ===== FORM GROUPS ======================================
   .form-group {
-    margin-bottom: 16px;
+    margin-bottom: var(--space-5);
     position: relative;
 
     label {
       display: block;
       font-weight: 600;
-      font-size: 0.82rem;
-      color: $text-soft;
-      margin-bottom: 6px;
+      font-size: var(--text-sm);
+      color: var(--text-strong);
+      margin-bottom: var(--space-2);
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.04em;
 
       .required {
-        color: $rose;
-        margin-left: 3px;
+        color: var(--danger-text);
+        margin-left: var(--space-1);
       }
     }
 
@@ -132,31 +171,35 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     select,
     textarea {
       width: 100%;
-      padding: 11px 14px;
-      border: 1.5px solid $border;
-      border-radius: 10px;
+      padding: var(--space-3) var(--space-4);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
       font-family: var(--font-body);
-      font-size: 0.92rem;
+      font-size: var(--text-base);
       color: $text-main;
       background: $bg-subtle;
-      transition: $transition;
+      transition:
+        border-color var(--dur-fast) var(--ease),
+        box-shadow var(--dur-fast) var(--ease),
+        background var(--dur-fast) var(--ease);
 
-      &:focus {
-        outline: none;
-        border-color: $indigo;
-        background: $bg-card;
-        box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.1);
+      &::placeholder {
+        color: var(--text-tertiary);
       }
 
+      // Foco visible: borde de marca + anillo + contorno (también para teclado)
+      @include fx.foco-campo;
+
       &:hover:not(:focus) {
-        border-color: rgba(67, 97, 238, 0.35);
+        border-color: var(--accent-border);
       }
 
       &.invalid {
-        border-color: $rose;
-        background: rgba(244, 63, 94, 0.03);
+        border-color: var(--danger-text);
+        background: var(--danger-soft);
         &:focus {
-          box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.1);
+          outline-color: var(--danger-text);
+          box-shadow: 0 0 0 4px var(--danger-soft);
         }
       }
 
@@ -176,17 +219,17 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
     .error {
       display: block;
-      font-size: 0.78rem;
-      color: $rose;
+      font-size: var(--text-sm);
+      color: var(--danger-text);
       font-weight: 600;
-      margin-top: 5px;
+      margin-top: var(--space-2);
     }
 
     .field-hint {
       display: block;
-      font-size: 0.77rem;
-      color: $text-muted;
-      margin-top: 4px;
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+      margin-top: var(--space-1);
       font-style: italic;
     }
   }
@@ -194,8 +237,8 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   // ===== BOTONES ==========================================
   .button-group {
     display: flex;
-    gap: 10px;
-    margin-top: 20px;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
     flex-wrap: wrap;
 
     @media (max-width: 768px) {
@@ -205,106 +248,85 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
   .btn {
     flex: 1;
-    padding: 12px 20px;
-    border: none;
-    border-radius: 10px;
+    padding: var(--space-3) var(--space-5);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
     font-family: var(--font-body);
-    font-size: 0.9rem;
+    font-size: var(--text-base);
     font-weight: 700;
     cursor: pointer;
-    transition: $transition;
-    box-shadow: $shadow-sm;
-    position: relative;
-    overflow: hidden;
     letter-spacing: 0.2px;
 
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(rgba(255, 255, 255, 0.15), transparent);
-      opacity: 0;
-      transition: opacity 0.2s;
-    }
-
-    &:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: $shadow-md;
-      &::after {
-        opacity: 1;
-      }
-    }
-
-    &:active:not(:disabled) {
-      transform: translateY(0);
-    }
-    &:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
     &.btn-primary {
-      background: linear-gradient(135deg, $indigo 0%, $indigo-dark 100%);
-      color: white;
+      @include fx.boton-degradado(
+        var(--brand-solid),
+        var(--color-indigo-dark),
+        var(--on-brand),
+        var(--shadow-brand)
+      );
     }
 
     &.btn-success {
-      background: linear-gradient(135deg, $emerald 0%, var(--color-emerald-dark) 100%);
-      color: white;
+      @include fx.boton-degradado(
+        var(--success-solid),
+        var(--success-solid-hover),
+        var(--on-brand)
+      );
     }
 
     &.btn-secondary {
-      background: linear-gradient(135deg, var(--btn-neutral-from) 0%, var(--btn-neutral-to) 100%);
-      color: var(--on-btn-neutral);
+      @include fx.boton-degradado(
+        var(--btn-neutral-from),
+        var(--btn-neutral-to),
+        var(--on-btn-neutral)
+      );
     }
   }
 
   // ===== RESULT SECTION ===================================
   .result-section {
-    background: $bg-card;
-    border-radius: 18px;
-    padding: 28px;
-    border: 1.5px solid $border;
-    box-shadow: $shadow-sm;
-    transition: $transition;
+    @include fx.tarjeta-3d;
+    @include fx.entrada(2);
+    padding: var(--space-8);
 
-    &:hover {
-      box-shadow: $shadow-md;
+    @media (max-width: 768px) {
+      padding: var(--space-5) var(--space-4);
     }
 
     h2 {
       font-family: var(--font-heading);
       color: var(--brand-text);
-      font-size: 1.05rem;
+      font-size: var(--text-xl);
       font-weight: 700;
-      margin-bottom: 18px;
-      letter-spacing: -0.2px;
+      margin-bottom: var(--space-5);
+      letter-spacing: -0.02em;
     }
 
+    // Vista previa: papel con borde de acento a la izquierda y tipografía más cómoda
     .resultado {
-      background: $bg-subtle;
-      border: 1.5px solid $border;
-      border-radius: 12px;
-      padding: 20px;
+      @include fx.vista-cristal;
+      border-radius: var(--radius-md);
+      padding: var(--space-6);
       min-height: 280px;
       max-height: 480px;
       white-space: pre-wrap;
-      word-wrap: break-word;
+      overflow-wrap: anywhere;
       font-family: var(--font-mono);
-      font-size: 0.88rem;
-      line-height: 1.7;
-      margin-bottom: 14px;
+      font-size: var(--text-base);
+      line-height: 1.75;
+      margin-bottom: var(--space-4);
       overflow-y: auto;
-      color: $text-main;
 
       &.empty {
-        color: var(--text-tertiary);
+        color: var(--text-secondary);
+        border-left-color: var(--border-strong);
         font-style: italic;
         display: flex;
         align-items: center;
         justify-content: center;
         font-family: var(--font-body);
         font-size: 0.92rem;
+        color: var(--text-secondary);
       }
 
       &::-webkit-scrollbar {
@@ -333,7 +355,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   left: 50%;
   transform: translateX(-50%) translateY(80px);
   background: linear-gradient(135deg, $navy 0%, var(--color-blue-900) 100%);
-  color: white;
+  color: var(--on-nav);
   padding: 14px 26px;
   border-radius: 12px;
   font-family: var(--font-body);
@@ -347,7 +369,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   max-width: 520px;
   text-align: center;
   line-height: 1.5;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--nav-border);
 
   &.show {
     opacity: 1;
@@ -383,29 +405,34 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .btn-ver-raizales {
-    padding: 11px 16px;
-    background: linear-gradient(135deg, var(--color-indigo) 0%, var(--color-indigo-dark) 100%);
-    color: white;
+    padding: var(--space-3) var(--space-4);
+    background: linear-gradient(135deg, var(--brand-solid) 0%, var(--color-indigo-dark) 100%);
+    color: var(--on-brand);
     border: none;
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
     font-family: var(--font-body);
     font-size: 0.82rem;
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
     transition: all 0.28s ease;
-    box-shadow: 0 2px 8px rgba(67, 97, 238, 0.3);
+    box-shadow: var(--shadow-brand);
 
     &:hover {
       transform: translateY(-2px);
-      box-shadow: 0 4px 14px rgba(67, 97, 238, 0.4);
+      box-shadow: var(--shadow-brand);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--border-focus);
+      outline-offset: 2px;
     }
   }
 }
 
 .raizal-seleccionada {
   border-color: var(--color-emerald) !important;
-  background: rgba(16, 185, 129, 0.04) !important;
+  background: fx.tinte(var(--color-emerald), 6%) !important;
 }
 
 // ===== SUGERENCIAS RAIZAL =================================
@@ -420,7 +447,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   max-height: 300px;
   overflow-y: auto;
   z-index: 1000;
-  box-shadow: 0 12px 36px rgba(10, 15, 44, 0.15);
+  box-shadow: var(--shadow-xl);
   list-style: none;
   padding: 6px;
   animation: dropDown 0.22s ease;
@@ -451,8 +478,9 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     transition: all 0.18s;
     margin-bottom: 2px;
 
-    &:hover {
-      background: rgba(67, 97, 238, 0.07);
+    &:hover,
+    &:focus-visible {
+      background: var(--accent-soft-strong);
       color: var(--brand-text);
     }
 
@@ -470,8 +498,12 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     padding: 12px 14px;
     cursor: pointer;
     border-radius: 8px;
-    background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(245, 158, 11, 0.05) 100%);
-    border: 1.5px dashed rgba(245, 158, 11, 0.5);
+    background: linear-gradient(
+      135deg,
+      fx.tinte(var(--color-amber), 12%) 0%,
+      fx.tinte(var(--color-amber), 6%) 100%
+    );
+    border: 1.5px dashed fx.tinte(var(--color-amber), 60%);
     font-family: var(--font-body);
     font-weight: 700;
     color: var(--warning-text);
@@ -480,7 +512,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     margin-top: 4px;
 
     &:hover {
-      background: rgba(245, 158, 11, 0.15);
+      background: fx.tinte(var(--color-amber), 18%);
       transform: translateX(4px);
     }
   }
@@ -490,9 +522,13 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 .campo-otro {
   margin-top: 14px;
   padding: 18px;
-  background: linear-gradient(135deg, rgba(67, 97, 238, 0.04) 0%, rgba(6, 182, 212, 0.03) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--accent-soft) 0%,
+    fx.tinte(var(--color-cyan), 5%) 100%
+  );
   border-radius: 12px;
-  border: 1.5px dashed rgba(67, 97, 238, 0.3);
+  border: 1.5px dashed var(--accent-border);
   animation: fadeIn 0.28s ease;
 
   label {
@@ -515,9 +551,11 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     transition: all 0.28s ease;
 
     &:focus-within {
-      border-color: var(--color-indigo);
+      border-color: var(--border-focus);
       background: var(--bg-surface);
-      box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.1);
+      outline: 2px solid var(--border-focus);
+      outline-offset: 1px;
+      box-shadow: 0 0 0 4px var(--ring-focus);
     }
 
     .prefijo-badge {
@@ -525,7 +563,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
       align-items: center;
       padding: 10px 14px;
       background: linear-gradient(135deg, var(--color-indigo) 0%, var(--color-indigo-dark) 100%);
-      color: white;
+      color: var(--on-brand);
       font-family: var(--font-body);
       font-size: 0.82rem;
       font-weight: 700;
@@ -561,8 +599,12 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     align-items: center;
     gap: 10px;
     padding: 11px 14px;
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(16, 185, 129, 0.04) 100%);
-    border: 1.5px solid rgba(16, 185, 129, 0.35);
+    background: linear-gradient(
+      135deg,
+      fx.tinte(var(--color-emerald), 10%) 0%,
+      fx.tinte(var(--color-emerald), 5%) 100%
+    );
+    border: 1.5px solid fx.tinte(var(--color-emerald), 40%);
     border-radius: 10px;
     font-family: var(--font-body);
     font-size: 0.92rem;
@@ -580,7 +622,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(10, 15, 44, 0.65);
+  background: var(--scrim);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -597,9 +639,9 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   max-height: 88vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 24px 64px rgba(10, 15, 44, 0.4);
+  box-shadow: var(--shadow-xl);
   animation: modalUp 0.3s ease;
-  border: 1px solid rgba(255, 255, 255, 0.8);
+  border: 1px solid var(--glass-border);
 
   @keyframes modalUp {
     from {
@@ -654,17 +696,22 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
       color: var(--text-primary);
       transform: rotate(90deg);
     }
+
+    &:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
   }
 
   &.modal-header-warning {
-    background: linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, transparent 100%);
+    background: linear-gradient(135deg, fx.tinte(var(--color-amber), 10%) 0%, transparent 100%);
     h2 {
       color: var(--warning-text);
     }
   }
 
   &.modal-header-info {
-    background: linear-gradient(135deg, rgba(67, 97, 238, 0.07) 0%, transparent 100%);
+    background: linear-gradient(135deg, var(--accent-soft-strong) 0%, transparent 100%);
     h2 {
       color: var(--brand-text);
     }
@@ -724,25 +771,25 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+    box-shadow: var(--shadow-lg);
   }
 
   &.btn-modal-si {
     background: linear-gradient(135deg, var(--color-emerald) 0%, var(--color-emerald-dark) 100%);
-    color: white;
-    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+    color: var(--on-brand);
+    box-shadow: var(--shadow-md);
   }
 
   &.btn-modal-no {
     background: linear-gradient(135deg, var(--color-rose) 0%, var(--color-rose-dark) 100%);
-    color: white;
-    box-shadow: 0 4px 14px rgba(244, 63, 94, 0.3);
+    color: var(--on-brand);
+    box-shadow: var(--shadow-md);
   }
 
   &.btn-modal-ok {
     background: linear-gradient(135deg, var(--color-indigo) 0%, var(--color-indigo-dark) 100%);
-    color: white;
-    box-shadow: 0 4px 14px rgba(67, 97, 238, 0.3);
+    color: var(--on-brand);
+    box-shadow: var(--shadow-brand);
     min-width: 200px;
     margin-top: 6px;
   }
@@ -765,8 +812,8 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .azure-reminder {
-  background: linear-gradient(135deg, rgba(67, 97, 238, 0.06) 0%, var(--bg-subtle) 100%);
-  border: 1.5px solid rgba(67, 97, 238, 0.2);
+  background: linear-gradient(135deg, var(--accent-soft) 0%, var(--bg-subtle) 100%);
+  border: 1.5px solid var(--accent-border);
   border-radius: 14px;
   padding: 20px;
   margin-bottom: 22px;
@@ -775,7 +822,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 .azure-hu-badge {
   display: inline-block;
   background: linear-gradient(135deg, var(--color-navy-deep) 0%, var(--color-indigo) 100%);
-  color: white;
+  color: var(--on-nav);
   padding: 8px 22px;
   border-radius: 20px;
   font-family: var(--font-heading);
@@ -783,7 +830,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   font-weight: 700;
   margin-bottom: 14px;
   letter-spacing: 1.5px;
-  box-shadow: 0 4px 14px rgba(67, 97, 238, 0.3);
+  box-shadow: var(--shadow-brand);
 }
 
 .azure-message {
@@ -806,7 +853,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--brand-text);
-  background: rgba(67, 97, 238, 0.08);
+  background: var(--accent-soft-strong);
   padding: 4px 12px;
   border-radius: 12px;
   white-space: nowrap;
@@ -844,7 +891,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   &:focus {
     outline: none;
     border-color: var(--color-indigo);
-    box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.18);
+    box-shadow: 0 0 0 4px var(--ring-focus);
   }
 }
 
@@ -887,7 +934,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
     th {
       background: linear-gradient(135deg, var(--color-navy-deep) 0%, var(--color-navy-700) 100%);
-      color: rgba(255, 255, 255, 0.85);
+      color: var(--on-nav-muted);
       text-align: left;
       padding: 12px 16px;
       font-size: 0.74rem;
@@ -931,7 +978,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
         background: var(--bg-subtle);
       }
       &:hover {
-        background: rgba(67, 97, 238, 0.07);
+        background: var(--accent-soft-strong);
       }
 
       td {
@@ -962,8 +1009,8 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
         display: inline-block;
         font-size: 0.68rem;
         font-weight: 700;
-        color: white;
-        background: linear-gradient(135deg, var(--color-cyan) 0%, var(--color-cyan-dark) 100%);
+        color: var(--on-brand);
+        background: linear-gradient(135deg, var(--color-cyan-dark) 0%, var(--color-indigo) 100%);
         padding: 3px 9px;
         border-radius: 8px;
         text-transform: uppercase;
@@ -1034,5 +1081,26 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   app-icon {
     flex-shrink: 0;
     margin-top: 1px;
+  }
+}
+
+// ===== MOVIMIENTO REDUCIDO ================================
+// Anula animaciones propias de este archivo (modales, sugerencias, campo otro).
+@media (prefers-reduced-motion: reduce) {
+  .sugerencias-raizal,
+  .campo-otro,
+  .modal-overlay,
+  .modal-content,
+  .formulario-container .fieldset,
+  .formulario-container .form-section,
+  .formulario-container .result-section {
+    animation: none;
+  }
+
+  .btn-ver-raizales:hover,
+  .btn-modal:hover,
+  .modal-close:hover,
+  .sugerencia-raizal-otro:hover {
+    transform: none;
   }
 }

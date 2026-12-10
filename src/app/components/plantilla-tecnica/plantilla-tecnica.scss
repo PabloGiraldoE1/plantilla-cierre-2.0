@@ -1,3 +1,5 @@
+@use '../../estilos/efectos' as fx;
+
 // Design tokens
 $indigo: var(--color-indigo);
 $indigo-dk: var(--color-indigo-dark);
@@ -18,9 +20,13 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 .formulario-container {
   max-width: 1480px;
   margin: 0 auto;
-  padding: 24px 20px;
+  padding: var(--space-5);
   font-family: var(--font-body);
   animation: fadeInUp 0.4s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 @keyframes fadeInUp {
@@ -36,29 +42,56 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
 // ===== HEADER =============================================
 .header {
-  text-align: center;
-  margin-bottom: 28px;
+  position: relative;
+  margin-bottom: var(--space-8);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid $border;
 
-  h1 {
-    font-family: var(--font-heading);
-    font-size: 2rem;
-    font-weight: 800;
-    letter-spacing: -0.8px;
-    background: linear-gradient(135deg, $navy 0%, $indigo 55%, $cyan 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    margin: 0 0 6px 0;
+  // Barra de acento bajo el encabezado
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 96px;
+    height: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--vivid-gradient);
+    transform-origin: left;
+    animation: barraAcento 0.7s var(--ease-out) both;
 
-    @media (max-width: 768px) {
-      font-size: 1.45rem;
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
     }
   }
 
+  h1 {
+    font-family: var(--font-heading);
+    font-size: var(--text-3xl);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+    background: var(--heading-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin: 0 0 var(--space-2) 0;
+  }
+
   p {
-    color: $text-muted;
-    font-size: 0.9rem;
+    color: $text-soft;
+    font-size: var(--text-base);
+    max-width: 62ch;
     margin: 0;
+  }
+}
+
+@keyframes barraAcento {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 
@@ -66,7 +99,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 .main-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 20px;
+  gap: var(--space-6);
   align-items: start;
 
   @media (max-width: 1100px) {
@@ -76,61 +109,59 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
 // ===== FORMULARIO =========================================
 .formulario {
-  background: $bg-card;
-  padding: 22px;
-  border-radius: 18px;
-  box-shadow: $shadow-sm;
-  border: 1.5px solid $border;
-  transition: $transition;
-
-  &:hover {
-    box-shadow: $shadow-md;
-  }
+  @include fx.tarjeta-3d;
+  @include fx.entrada(1);
+  padding: var(--space-8);
 }
 
 .form-group {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-5);
   min-width: 0;
   position: relative;
 
   label {
     display: block;
     font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 0.78rem;
-    color: $text-soft;
-    margin-bottom: 7px;
+    font-weight: 600;
+    font-size: var(--text-sm);
+    color: var(--text-strong);
+    margin-bottom: var(--space-2);
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.04em;
   }
 
   input,
   textarea {
     width: 100%;
-    padding: 11px 14px;
-    border: 1.5px solid $border;
-    border-radius: 10px;
+    padding: var(--space-3) var(--space-4);
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius-sm);
     font-family: var(--font-body);
-    font-size: 0.92rem;
+    font-size: var(--text-base);
     color: $text-main;
     background: $bg-subtle;
-    transition: $transition;
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      box-shadow var(--dur-fast) var(--ease),
+      background var(--dur-fast) var(--ease);
 
-    &:focus {
-      outline: none;
-      border-color: $indigo;
-      background: $bg-card;
-      box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+    &::placeholder {
+      color: var(--text-tertiary);
     }
 
+    // Foco visible: borde de marca + anillo + contorno
+    @include fx.foco-campo;
+
     &:hover:not(:focus) {
-      border-color: rgba(67, 97, 238, 0.3);
+      border-color: var(--accent-border);
     }
 
     &.invalid {
-      border-color: $rose;
+      border-color: var(--danger-text);
+      background: var(--danger-soft);
       &:focus {
-        box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.1);
+        outline-color: var(--danger-text);
+        box-shadow: 0 0 0 4px var(--danger-soft);
       }
     }
   }
@@ -145,7 +176,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 .fila-campos {
   display: grid;
   grid-template-columns: 1fr 2fr;
-  column-gap: 14px;
+  column-gap: var(--space-4);
 
   @media (max-width: 768px) {
     grid-template-columns: 1fr;
@@ -156,9 +187,9 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 .contador {
   display: block;
   font-family: var(--font-body);
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   color: var(--text-tertiary);
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 
 .contador {
@@ -226,13 +257,23 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   transition: $transition;
 
   &:hover {
-    border-color: $rose;
+    border-color: var(--danger-text);
+    color: var(--danger-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
   }
 }
 
 .ia-girando {
   display: inline-flex;
   animation: iaGirar 1.1s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 4s;
+  }
 }
 
 @keyframes iaGirar {
@@ -244,57 +285,55 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 .error-message {
   display: block;
   font-family: var(--font-body);
-  color: $rose;
-  font-size: 0.78rem;
+  color: var(--danger-text);
+  font-size: var(--text-sm);
   font-weight: 600;
-  margin-top: 5px;
+  margin-top: var(--space-2);
 }
 
 // ===== BOTONES ============================================
 .button-group {
   display: flex;
-  gap: 10px;
-  margin-top: 16px;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
   flex-wrap: wrap;
 }
 
 .btn {
-  padding: 12px 20px;
-  border: none;
-  border-radius: 10px;
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   font-family: var(--font-body);
-  font-size: 0.9rem;
+  font-size: var(--text-base);
   font-weight: 700;
   cursor: pointer;
-  transition: $transition;
   flex: 1;
   min-width: 130px;
   letter-spacing: 0.2px;
 
-  &:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: $shadow-md;
-  }
-  &:active:not(:disabled) {
-    transform: translateY(0);
-  }
-
   &.btn-primary {
-    background: linear-gradient(135deg, $indigo 0%, $indigo-dk 100%);
-    color: var(--on-brand);
-    box-shadow: 0 2px 8px rgba(67, 97, 238, 0.3);
+    @include fx.boton-degradado(
+      var(--brand-solid),
+      $indigo-dk,
+      var(--on-brand),
+      var(--shadow-brand)
+    );
   }
 
   &.btn-success {
-    background: linear-gradient(135deg, $emerald 0%, var(--color-emerald-dark) 100%);
-    color: var(--on-brand);
-    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+    @include fx.boton-degradado(
+      var(--success-solid),
+      var(--success-solid-hover),
+      var(--on-brand)
+    );
   }
 
   &.btn-secondary {
-    background: linear-gradient(135deg, var(--btn-neutral-from) 0%, var(--btn-neutral-to) 100%);
-    color: var(--on-btn-neutral);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    @include fx.boton-degradado(
+      var(--btn-neutral-from),
+      var(--btn-neutral-to),
+      var(--on-btn-neutral)
+    );
   }
 }
 
@@ -303,16 +342,12 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   position: sticky;
   top: 24px;
   background: $bg-card;
-  padding: 22px;
-  border-radius: 18px;
-  box-shadow: $shadow-sm;
-  border: 1.5px solid $border;
+  padding: var(--space-8);
+  border-radius: var(--radius-lg);
+  box-shadow: $shadow-md;
+  border: 1px solid $border;
   min-height: 420px;
-  transition: $transition;
-
-  &:hover {
-    box-shadow: $shadow-md;
-  }
+  @include fx.entrada(2);
 
   @media (max-width: 1100px) {
     position: relative;
@@ -335,6 +370,10 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     opacity: 0.3;
     animation: pulse 2.8s ease-in-out infinite;
 
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+
     @keyframes pulse {
       0%,
       100% {
@@ -356,8 +395,21 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .texto-generado {
+  // Cada panel (Descripción / Criterios) es una tarjeta 3D con elevación al hover
+  .seccion {
+    @include fx.tarjeta-3d(var(--radius-md));
+    padding: var(--space-5);
+    background: var(--bg-surface-2);
+    box-shadow: var(--shadow-sm);
+
+    &:hover,
+    &:focus-within {
+      box-shadow: var(--shadow-lg);
+    }
+  }
+
   .seccion + .seccion {
-    margin-top: 22px;
+    margin-top: var(--space-6);
   }
 
   .seccion-vacia {
@@ -366,56 +418,54 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     border-radius: 12px;
     background: var(--bg-subtle);
     color: var(--text-secondary);
-    font-size: 0.88rem;
+    font-size: var(--text-base);
   }
 
   .texto-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 14px;
+    margin-bottom: var(--space-3);
+    gap: var(--space-3);
 
     h2 {
       font-family: var(--font-heading);
       color: var(--brand-text);
       margin: 0;
-      font-size: 1rem;
+      font-size: var(--text-xl);
       font-weight: 700;
+      letter-spacing: -0.02em;
     }
 
     .btn-copy {
-      padding: 9px 18px;
-      background: linear-gradient(135deg, $indigo 0%, $indigo-dk 100%);
-      color: var(--on-brand);
-      border: none;
-      border-radius: 9px;
+      padding: var(--space-2) var(--space-4);
+      @include fx.boton-degradado(
+        var(--brand-solid),
+        $indigo-dk,
+        var(--on-brand),
+        var(--shadow-brand)
+      );
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
       font-family: var(--font-body);
       font-weight: 700;
-      font-size: 0.84rem;
+      font-size: var(--text-sm);
       cursor: pointer;
-      transition: $transition;
-      box-shadow: 0 2px 8px rgba(67, 97, 238, 0.3);
-
-      &:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 5px 14px rgba(67, 97, 238, 0.4);
-      }
     }
   }
 
   .texto-content {
-    background: $bg-subtle;
-    padding: 18px;
-    border-radius: 12px;
+    // Vista previa legible: borde de acento, interlineado amplio y ancho de línea cómodo
+    @include fx.vista-cristal;
+    padding: var(--space-6);
+    border-radius: var(--radius-md);
     white-space: pre-wrap;
     word-wrap: break-word;
     overflow-wrap: break-word;
     word-break: break-word;
     font-family: var(--font-mono);
-    font-size: 0.88rem;
-    line-height: 1.7;
-    color: $text-main;
-    border: 1.5px solid rgba(67, 97, 238, 0.1);
+    font-size: var(--text-base);
+    line-height: 1.75;
     max-height: 520px;
     overflow-y: auto;
 
@@ -440,7 +490,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   left: 50%;
   transform: translateX(-50%);
   background: linear-gradient(135deg, $navy 0%, var(--color-blue-900) 100%);
-  color: var(--on-brand);
+  color: var(--on-nav);
   padding: 13px 24px;
   border-radius: 12px;
   font-family: var(--font-body);
@@ -449,7 +499,11 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: $shadow-md;
   z-index: 9999;
   animation: slideUpToast 0.3s ease;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+  border: 1px solid var(--nav-border);
   display: flex;
   align-items: center;
   gap: 8px;

@@ -1,6 +1,6 @@
 <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
 
-<div class="app-container">
+<div class="app-container" [attr.inert]="selectorAbierto() ? '' : null">
   <!-- Navegación -->
   <nav class="navbar" aria-label="Navegación principal">
     <a class="nav-brand" routerLink="/formulario" (click)="cerrarMenu()">
@@ -85,3 +85,7 @@
     </p>
   </footer>
 </div>
+
+@if (selectorAbierto()) {
+  <app-selector-equipo (confirmado)="confirmarEquipoInicial($event)" />
+}

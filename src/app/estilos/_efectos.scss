@@ -1,0 +1,159 @@
+// ===================================================
+// EFECTOS COMPARTIDOS (bloque 2b)
+// Mixins reutilizables: tarjeta 3D, entrada escalonada y botones con degradado.
+// Solo usa tokens de src/styles.scss; nunca colores literales.
+// Todas las animaciones se anulan con prefers-reduced-motion.
+// ===================================================
+
+// Tarjeta con profundidad: sombra en capas, borde superior en degradado
+// (decorativo, sin texto encima) y elevación 3D solo en hover / focus-within.
+@mixin tarjeta-3d($radio: var(--radius-lg)) {
+  position: relative;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: $radio;
+  box-shadow: var(--shadow-md);
+  transform: perspective(1100px) translateZ(0);
+  transition:
+    transform var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease);
+
+  // Borde superior en degradado vivo (decorativo)
+  &::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    right: -1px;
+    height: 4px;
+    border-radius: $radio $radio 0 0;
+    background: var(--vivid-gradient);
+    pointer-events: none;
+  }
+
+  &:hover,
+  &:focus-within {
+    transform: perspective(1100px) translateY(-4px) rotateX(0.6deg);
+    box-shadow: var(--shadow-xl);
+    border-color: var(--accent-border);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover,
+    &:focus-within {
+      transform: none;
+    }
+  }
+}
+
+// Entrada suave (fade + subida) con retraso para escalonar secciones
+@keyframes entrada-suave {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@mixin entrada($indice: 0) {
+  animation: entrada-suave 0.5s var(--ease-out) both;
+  animation-delay: calc(#{$indice} * 90ms);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+// Botón con degradado: hover eleva y brilla, active presiona, disabled apagado
+@mixin boton-degradado($desde, $hasta, $texto, $sombra: var(--shadow-sm)) {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, $desde 0%, $hasta 100%);
+  color: $texto;
+  box-shadow: $sombra;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur) var(--ease),
+    filter var(--dur) var(--ease);
+
+  // Brillo suave al pasar el cursor
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, var(--nav-glass-hover), transparent 60%);
+    opacity: 0;
+    transition: opacity var(--dur) var(--ease);
+    pointer-events: none;
+  }
+
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+    &::after {
+      opacity: 1;
+    }
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(1px) scale(0.98);
+    box-shadow: var(--shadow-xs);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--border-focus);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 6px var(--ring-focus);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+    filter: grayscale(0.35);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover:not(:disabled),
+    &:active:not(:disabled) {
+      transform: none;
+    }
+  }
+}
+
+// Campo con foco: anillo --ring-focus + contorno de marca
+@mixin foco-campo {
+  &:focus,
+  &:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 1px;
+    border-color: var(--border-focus);
+    background: var(--bg-surface);
+    box-shadow: 0 0 0 4px var(--ring-focus);
+  }
+}
+
+// Panel de vista previa con cristal sutil. El fondo sigue siendo casi opaco
+// (--glass-bg) para no perder contraste del texto en ningún tema.
+@mixin vista-cristal {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  backdrop-filter: blur(8px) saturate(1.2);
+  border: 1px solid var(--glass-border);
+  border-left: 4px solid var(--color-indigo);
+  box-shadow:
+    var(--shadow-sm),
+    inset 0 1px 0 var(--glass-border);
+  color: var(--text-primary);
+}
+
+// Tonos suaves derivados de tokens (sirven en claro y oscuro)
+@function tinte($color, $porcentaje) {
+  @return color-mix(in srgb, $color $porcentaje, transparent);
+}

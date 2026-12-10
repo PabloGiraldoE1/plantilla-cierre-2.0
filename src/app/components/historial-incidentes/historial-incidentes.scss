@@ -1,3 +1,5 @@
+@use '../../estilos/efectos' as fx;
+
 // Design tokens
 $indigo: var(--color-indigo);
 $navy: var(--color-navy-deep);
@@ -21,6 +23,10 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   padding: 24px 20px;
   font-family: var(--font-body);
   animation: fadeInUp 0.4s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 @keyframes fadeInUp {
@@ -44,12 +50,27 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   flex-wrap: wrap;
 
   .header-content {
+    position: relative;
+    padding-bottom: var(--space-4);
+
+    // Barra de acento decorativa bajo el título
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 96px;
+      height: 4px;
+      border-radius: var(--radius-pill);
+      background: var(--vivid-gradient);
+    }
+
     h1 {
       font-family: var(--font-heading);
       font-size: 1.9rem;
       font-weight: 800;
-      letter-spacing: -0.8px;
-      background: linear-gradient(135deg, $navy 0%, $indigo 55%, $cyan 100%);
+      letter-spacing: -0.035em;
+      background: var(--heading-gradient);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
@@ -76,12 +97,27 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
 .stat-pill {
   background: linear-gradient(135deg, $navy 0%, $indigo 100%);
-  color: white;
+  color: var(--on-nav);
   border-radius: 12px;
   padding: 12px 18px;
   text-align: center;
   min-width: 86px;
-  box-shadow: 0 4px 14px rgba(67, 97, 238, 0.3);
+  box-shadow: var(--shadow-brand);
+  transition:
+    transform var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease);
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-xl);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover {
+      transform: none;
+    }
+  }
 
   .stat-num {
     display: block;
@@ -101,8 +137,8 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   &.stat-pill-filtered {
-    background: linear-gradient(135deg, $cyan 0%, var(--color-cyan-dark) 100%);
-    box-shadow: 0 4px 14px rgba(6, 182, 212, 0.3);
+    background: linear-gradient(135deg, var(--color-cyan-dark) 0%, var(--color-indigo) 100%);
+    box-shadow: var(--shadow-md);
   }
 }
 
@@ -114,10 +150,11 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   background: $bg-card;
   border-radius: 14px;
   padding: 14px 18px;
-  box-shadow: $shadow-sm;
+  box-shadow: $shadow-md;
   margin-bottom: 18px;
   border: 1.5px solid $border;
   flex-wrap: wrap;
+  @include fx.entrada(1);
 }
 
 .search-wrapper {
@@ -132,8 +169,8 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   transition: $transition;
 
   &:focus-within {
-    border-color: $indigo;
-    box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 4px var(--ring-focus);
     background: $bg-card;
   }
 }
@@ -169,8 +206,13 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   border-radius: 4px;
 
   &:hover {
-    color: $rose;
-    background: rgba(244, 63, 94, 0.08);
+    color: var(--danger-text);
+    background: var(--danger-soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
   }
 }
 
@@ -178,9 +220,23 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 .table-wrapper {
   background: $bg-card;
   border-radius: 16px;
-  box-shadow: $shadow-sm;
+  box-shadow: $shadow-md;
   border: 1.5px solid $border;
   overflow: hidden;
+  position: relative;
+  @include fx.entrada(2);
+
+  // Borde superior en degradado (decorativo)
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--vivid-gradient);
+    pointer-events: none;
+  }
 }
 
 .historial-table {
@@ -188,7 +244,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   border-collapse: collapse;
 
   thead {
-    background: linear-gradient(100deg, $navy 0%, $indigo 100%);
+    background: linear-gradient(100deg, var(--color-navy) 0%, var(--color-navy-700) 100%);
 
     th {
       padding: 13px 15px;
@@ -196,7 +252,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
       font-family: var(--font-body);
       font-weight: 700;
       font-size: 0.72rem;
-      color: rgba(255, 255, 255, 0.9);
+      color: var(--on-nav);
       text-transform: uppercase;
       letter-spacing: 0.6px;
       white-space: nowrap;
@@ -210,13 +266,16 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   tbody {
     .historial-row {
       border-bottom: 1px solid var(--bg-muted);
-      transition: background 0.18s;
+      transition:
+        background 0.18s,
+        box-shadow 0.18s;
 
       &:last-child {
         border-bottom: none;
       }
       &:hover {
-        background: $bg-subtle;
+        background: var(--accent-soft);
+        box-shadow: inset 3px 0 0 var(--color-indigo);
       }
     }
 
@@ -258,7 +317,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
   .hu-badge {
     display: inline-block;
-    background: linear-gradient(135deg, rgba(13, 26, 82, 0.1), rgba(67, 97, 238, 0.08));
+    background: linear-gradient(135deg, var(--accent-soft-strong), var(--accent-soft));
     color: var(--brand-text);
     font-weight: 700;
     font-size: 0.82rem;
@@ -267,7 +326,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     font-family: var(--font-mono);
 
     &.hu-badge-otro {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(245, 158, 11, 0.06));
+      background: linear-gradient(135deg, fx.tinte(var(--color-amber), 16%), fx.tinte(var(--color-amber), 8%));
       color: var(--warning-text);
     }
   }
@@ -295,12 +354,12 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   color: $text-soft;
 
   &.badge-identificada {
-    background: rgba(16, 185, 129, 0.1);
+    background: fx.tinte(var(--color-emerald), 14%);
     color: var(--success-text);
   }
 
   &.badge-sin {
-    background: rgba(245, 158, 11, 0.12);
+    background: fx.tinte(var(--color-amber), 16%);
     color: var(--warning-text);
   }
 }
@@ -316,11 +375,11 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   color: $text-soft;
 
   &.op-si {
-    background: rgba(16, 185, 129, 0.1);
+    background: fx.tinte(var(--color-emerald), 14%);
     color: var(--success-text);
   }
   &.op-no {
-    background: rgba(244, 63, 94, 0.1);
+    background: fx.tinte(var(--color-rose), 14%);
     color: var(--danger-text);
   }
 }
@@ -349,22 +408,35 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     box-shadow: $shadow-sm;
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px var(--ring-focus);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover {
+      transform: none;
+    }
+  }
+
   &.action-copy:hover {
-    background: rgba(67, 97, 238, 0.14);
+    background: var(--accent-soft-strong);
     border-color: var(--color-indigo);
     color: var(--brand-text);
   }
 
   &.action-recover:hover {
-    background: rgba(6, 182, 212, 0.14);
+    background: fx.tinte(var(--color-cyan), 16%);
     border-color: var(--color-cyan);
-    color: var(--color-cyan);
+    color: var(--brand-text);
   }
 
   &.action-delete:hover {
-    background: rgba(244, 63, 94, 0.14);
-    border-color: var(--color-rose);
-    color: var(--color-rose);
+    background: var(--color-coral-soft);
+    border-color: var(--color-coral);
+    color: var(--danger-text);
   }
 }
 
@@ -389,10 +461,23 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     box-shadow: $shadow-md;
   }
 
+  &:focus-visible {
+    outline: 3px solid var(--border-focus);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:not(:disabled):hover {
+      transform: none;
+    }
+  }
+
   &.btn-danger {
-    background: linear-gradient(135deg, $rose 0%, var(--color-rose-dark) 100%);
-    color: white;
-    box-shadow: 0 2px 8px rgba(244, 63, 94, 0.25);
+    // Rosa profundo con texto blanco: contraste AA en ambos temas
+    background: linear-gradient(135deg, var(--color-rose-dark) 0%, var(--color-rose-deep) 100%);
+    color: var(--on-brand);
+    box-shadow: var(--shadow-md);
   }
 }
 
@@ -402,8 +487,9 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   padding: 64px 20px;
   background: $bg-card;
   border-radius: 16px;
-  box-shadow: $shadow-sm;
+  box-shadow: $shadow-md;
   border: 1.5px solid $border;
+  @include fx.entrada(1);
 
   .empty-icon {
     font-size: 4rem;
@@ -434,7 +520,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   left: 50%;
   transform: translateX(-50%) translateY(80px);
   background: linear-gradient(135deg, $navy 0%, var(--color-blue-900) 100%);
-  color: white;
+  color: var(--on-nav);
   padding: 13px 24px;
   border-radius: 12px;
   font-family: var(--font-body);
@@ -447,7 +533,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: $shadow-md;
   max-width: 460px;
   text-align: center;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--nav-border);
 
   &.show {
     opacity: 1;

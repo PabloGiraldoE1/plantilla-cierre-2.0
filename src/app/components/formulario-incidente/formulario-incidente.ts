@@ -75,7 +75,10 @@ export class FormularioIncidente implements OnInit, OnDestroy {
       if (id === this.equipoPrevio) return;
       this.equipoPrevio = id;
       untracked(() => {
-        this.limpiarFormulario();
+        // Se conserva el borrador persistido de cada equipo: se reinicia el formulario
+        // en silencio y se restaura el borrador del equipo recién activado (si existe).
+        this.reiniciarFormulario(false);
+        this.cargarBorrador();
         this.cargarRaizales();
       });
     });
@@ -214,8 +217,37 @@ export class FormularioIncidente implements OnInit, OnDestroy {
   }
 
   cargarBorrador(): void {
+    // No pisa un incidente recuperado del historial.
+    if (this.incidenteCompartido.getIncidente()) return;
     const borrador = this.incidenteCompartido.getBorrador();
-    if (borrador) this.formulario.patchValue(borrador, { emitEvent: false });
+    if (!borrador) return;
+    this.formulario.patchValue(borrador, { emitEvent: false });
+    this.restaurarEstadoRaizal(borrador);
+    this.formulario.get('huRaizalOtro')?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /** Reconstruye el estado de UI de la raizal (búsqueda, campo "otro", prefijo/sufijo). */
+  private restaurarEstadoRaizal(valores: Partial<Incidente>): void {
+    const otro = valores.huRaizalOtro;
+    if (otro) {
+      this.mostrarCampoOtro.set(true);
+      this.busquedaRaizal.set('OTRO');
+      this.formulario
+        .get('huRaizalOtro')
+        ?.setValidators([Validators.required, Validators.minLength(10)]);
+      if (otro.startsWith(PREFIJO_FALLA)) {
+        this.prefijoCampoOtro.set(PREFIJO_FALLA);
+        this.esCapacitacion.set(false);
+        this.sufijoCampoOtro = otro.slice(PREFIJO_FALLA.length);
+      } else {
+        this.prefijoCampoOtro.set(PREFIJO_CAPACITACION);
+        this.esCapacitacion.set(true);
+        this.sufijoCampoOtro = '';
+      }
+    } else if (valores.huRaizal && valores.huRaizal !== 'OTRO') {
+      this.busquedaRaizal.set(valores.huRaizal);
+      this.raizalSeleccionada.set(this.incidenteService.extraerNumeroRaizal(valores.huRaizal));
+    }
   }
 
   cargarIncidenteRecuperado(): void {
@@ -329,15 +361,25 @@ ${MENSAJE_CIERRE}
     });
   }
 
+  /** Limpieza manual o tras guardar: además descarta el borrador persistido del equipo. */
   limpiarFormulario(): void {
-    this.formulario.reset({
-      causaError: '',
-      huRaizal: '',
-      huRaizalOtro: '',
-      causaRaiz: '',
-      descripcionSolucion: '',
-      confirmacionUsuario: 'Si',
-    });
+    this.reiniciarFormulario();
+    this.incidenteCompartido.descartarBorrador();
+  }
+
+  /** Reinicia campos y estado de UI sin tocar el borrador persistido. */
+  private reiniciarFormulario(emitEvent = true): void {
+    this.formulario.reset(
+      {
+        causaError: '',
+        huRaizal: '',
+        huRaizalOtro: '',
+        causaRaiz: '',
+        descripcionSolucion: '',
+        confirmacionUsuario: 'Si',
+      },
+      { emitEvent },
+    );
     this.textoGenerado = '';
     this.mostrarCampoOtro.set(false);
     this.busquedaRaizal.set('');
@@ -347,8 +389,7 @@ ${MENSAJE_CIERRE}
     this.esCapacitacion.set(false);
     this.sufijoCampoOtro = '';
     this.formulario.get('huRaizalOtro')?.clearValidators();
-    this.formulario.get('huRaizalOtro')?.updateValueAndValidity();
-    this.incidenteCompartido.limpiarBorrador();
+    this.formulario.get('huRaizalOtro')?.updateValueAndValidity({ emitEvent });
   }
 
   private marcarCamposComoTocados(): void {

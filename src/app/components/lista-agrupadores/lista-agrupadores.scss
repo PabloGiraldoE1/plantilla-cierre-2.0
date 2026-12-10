@@ -1,3 +1,5 @@
+@use '../../estilos/efectos' as fx;
+
 // Design tokens
 $indigo: var(--color-indigo);
 $indigo-dk: var(--color-indigo-dark);
@@ -21,6 +23,10 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   padding: 24px 20px;
   font-family: var(--font-body);
   animation: fadeIn 0.4s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 @keyframes fadeIn {
@@ -38,12 +44,27 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 .page-header {
   text-align: center;
   margin-bottom: 26px;
+  position: relative;
+  padding-bottom: var(--space-4);
+
+  // Barra de acento decorativa centrada
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 96px;
+    height: 4px;
+    margin-left: -48px;
+    border-radius: var(--radius-pill);
+    background: var(--vivid-gradient);
+  }
 
   h1 {
     font-family: var(--font-heading);
     font-size: 2rem;
     font-weight: 800;
-    letter-spacing: -1px;
+    letter-spacing: -0.035em;
     background: var(--heading-gradient);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -73,28 +94,21 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 .btn-ctrl {
   padding: 9px 20px;
   background: linear-gradient(135deg, $indigo 0%, $indigo-dk 100%);
-  color: white;
+  color: var(--on-brand);
   border: none;
   border-radius: 8px;
   font-family: var(--font-body);
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
-  transition: $transition;
-  box-shadow: 0 2px 8px rgba(67, 97, 238, 0.25);
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 5px 14px rgba(67, 97, 238, 0.35);
-  }
+  @include fx.boton-degradado($indigo, $indigo-dk, var(--on-brand), var(--shadow-brand));
 
   &.btn-ctrl-secondary {
-    background: linear-gradient(135deg, var(--btn-neutral-from) 0%, var(--btn-neutral-to) 100%);
-    color: var(--on-btn-neutral);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-    &:hover {
-      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.2);
-    }
+    @include fx.boton-degradado(
+      var(--btn-neutral-from),
+      var(--btn-neutral-to),
+      var(--on-btn-neutral)
+    );
   }
 }
 
@@ -108,13 +122,39 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 .seccion-app {
   background: $bg-card;
   border-radius: 16px;
-  box-shadow: $shadow-sm;
+  box-shadow: $shadow-md;
   border: 1.5px solid $border;
+  position: relative;
   overflow: hidden;
-  transition: $transition;
+  transition:
+    transform var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+  @include fx.entrada(1);
 
-  &:hover {
-    box-shadow: $shadow-md;
+  // Borde superior en degradado (decorativo)
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--vivid-gradient);
+    pointer-events: none;
+  }
+
+  &:hover,
+  &:focus-within {
+    transform: perspective(1100px) translateY(-3px) rotateX(0.4deg);
+    box-shadow: var(--shadow-xl);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover,
+    &:focus-within {
+      transform: none;
+    }
   }
 }
 
@@ -134,18 +174,23 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   transition: background 0.22s;
 
   &:focus-visible {
-    outline: 2px solid var(--color-indigo);
+    outline: 3px solid var(--border-focus);
     outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px var(--ring-focus);
   }
 
   &:hover {
-    background: linear-gradient(135deg, rgba(67, 97, 238, 0.04) 0%, rgba(6, 182, 212, 0.03) 100%);
+    background: linear-gradient(135deg, var(--accent-soft) 0%, fx.tinte($cyan, 5%) 100%);
   }
 
   &.seccion-header-open {
     border-bottom: 2px solid;
     border-image: linear-gradient(90deg, $indigo, $cyan) 1;
-    background: linear-gradient(135deg, rgba(67, 97, 238, 0.05) 0%, rgba(6, 182, 212, 0.04) 100%);
+    background: linear-gradient(
+      135deg,
+      var(--accent-soft-strong) 0%,
+      fx.tinte($cyan, 8%) 100%
+    );
   }
 }
 
@@ -174,7 +219,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .seccion-badge {
-  background: linear-gradient(135deg, rgba(67, 97, 238, 0.12) 0%, rgba(6, 182, 212, 0.1) 100%);
+  background: linear-gradient(135deg, var(--accent-soft-strong) 0%, fx.tinte($cyan, 12%) 100%);
   color: var(--brand-text);
   font-family: var(--font-body);
   font-size: 0.72rem;
@@ -195,10 +240,10 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
 .seccion-ticket-preview {
   font-size: 0.78rem;
-  color: $emerald;
+  color: var(--success-text);
   font-weight: 700;
   font-family: var(--font-mono);
-  background: rgba(16, 185, 129, 0.08);
+  background: fx.tinte($emerald, 12%);
   padding: 4px 10px;
   border-radius: 6px;
   max-width: 240px;
@@ -218,6 +263,10 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   padding: 18px 22px;
   animation: slideDown 0.28s ease;
 
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
   @keyframes slideDown {
     from {
       opacity: 0;
@@ -232,8 +281,9 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
 // ===== GENERADOR DE TICKET ================================
 .ticket-generator-card {
-  background: linear-gradient(135deg, rgba(67, 97, 238, 0.03) 0%, $bg-card 100%);
-  border: 1.5px solid rgba(67, 97, 238, 0.15);
+  background: linear-gradient(135deg, var(--accent-soft) 0%, $bg-card 100%);
+  border: 1.5px solid var(--accent-border);
+  box-shadow: var(--shadow-sm);
   border-radius: 14px;
   padding: 18px 20px;
   margin-bottom: 14px;
@@ -285,13 +335,13 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   align-items: center;
   gap: 6px;
   background: linear-gradient(135deg, $navy 0%, $indigo 100%);
-  color: white;
+  color: var(--on-nav);
   padding: 9px 14px;
   border-radius: 8px;
   font-family: var(--font-body);
   font-size: 0.84rem;
   font-weight: 700;
-  box-shadow: 0 2px 10px rgba(67, 97, 238, 0.3);
+  box-shadow: var(--shadow-brand);
 }
 
 .gen-select {
@@ -305,15 +355,25 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
   transition: $transition;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 10 7'%3E%3Cpath fill='%234361ee' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+  // Flecha del select con tokens (un data-URI SVG no puede usar var())
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--brand-text) 50%),
+    linear-gradient(135deg, var(--brand-text) 50%, transparent 50%);
+  background-size:
+    5px 5px,
+    5px 5px;
   background-repeat: no-repeat;
-  background-position: right 10px center;
+  background-position:
+    calc(100% - 15px) 50%,
+    calc(100% - 10px) 50%;
 
-  &:focus {
-    outline: none;
-    border-color: $indigo;
+  &:focus,
+  &:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 1px;
+    border-color: var(--border-focus);
     background-color: $bg-card;
-    box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.12);
+    box-shadow: 0 0 0 4px var(--ring-focus);
   }
 }
 
@@ -335,16 +395,18 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   background: $bg-subtle;
   transition: $transition;
 
-  &:focus {
-    outline: none;
-    border-color: $indigo;
+  &:focus,
+  &:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 1px;
+    border-color: var(--border-focus);
     background: $bg-card;
-    box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.12);
+    box-shadow: 0 0 0 4px var(--ring-focus);
   }
 
   &.gen-input-ok {
     border-color: $emerald;
-    background: rgba(16, 185, 129, 0.04);
+    background: fx.tinte($emerald, 6%);
   }
 }
 
@@ -367,8 +429,13 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   border-radius: 4px;
 
   &:hover {
-    color: var(--color-rose);
-    background: rgba(244, 63, 94, 0.08);
+    color: var(--danger-text);
+    background: var(--danger-soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
   }
 }
 
@@ -405,7 +472,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   margin-bottom: 2px;
 
   &:hover {
-    background: rgba(67, 97, 238, 0.07);
+    background: var(--accent-soft-strong);
     color: var(--brand-text);
     font-weight: 500;
   }
@@ -421,12 +488,17 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
 // ===== RESULTADO ==========================================
 .ticket-result {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.07) 0%, rgba(16, 185, 129, 0.03) 100%);
-  border: 1.5px solid rgba(16, 185, 129, 0.28);
+  background: linear-gradient(135deg, fx.tinte($emerald, 10%) 0%, fx.tinte($emerald, 5%) 100%);
+  border: 1.5px solid fx.tinte($emerald, 40%);
   border-radius: 10px;
   padding: 14px 16px;
   margin-bottom: 12px;
+  box-shadow: var(--shadow-sm);
   animation: fadeIn 0.28s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 .ticket-result-label {
@@ -453,7 +525,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   font-weight: 700;
   color: var(--success-text);
   background: $bg-card;
-  border: 1px solid rgba(16, 185, 129, 0.2);
+  border: 1px solid fx.tinte($emerald, 30%);
   border-radius: 7px;
   padding: 8px 12px;
   word-break: break-all;
@@ -461,8 +533,11 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
 .btn-copiar {
   padding: 9px 18px;
-  background: linear-gradient(135deg, $emerald 0%, var(--color-emerald-dark) 100%);
-  color: white;
+  @include fx.boton-degradado(
+    var(--success-solid),
+    var(--success-solid-hover),
+    var(--on-brand)
+  );
   border: none;
   border-radius: 8px;
   font-family: var(--font-body);
@@ -470,13 +545,6 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-  transition: $transition;
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 5px 14px rgba(16, 185, 129, 0.4);
-  }
 }
 
 .ticket-hint p {
@@ -492,7 +560,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   width: 100%;
   padding: 9px;
   background: transparent;
-  border: 1.5px dashed rgba(67, 97, 238, 0.3);
+  border: 1.5px dashed var(--accent-border);
   border-radius: 8px;
   font-family: var(--font-body);
   color: var(--brand-text);
@@ -503,8 +571,14 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   text-align: center;
 
   &:hover {
-    background: rgba(67, 97, 238, 0.05);
+    background: var(--accent-soft);
     border-color: $indigo;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px var(--ring-focus);
   }
 }
 
@@ -512,10 +586,14 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 .lista-agrupadores-section {
   margin-top: 12px;
   padding: 14px 16px;
-  background: rgba(248, 249, 255, 0.8);
+  background: var(--bg-subtle);
   border-radius: 10px;
-  border: 1px solid rgba(67, 97, 238, 0.1);
+  border: 1px solid var(--border);
   animation: slideDown 0.28s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 .lista-titulo {
@@ -554,17 +632,30 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   .chip-action {
     opacity: 0;
     font-size: 0.72rem;
-    color: $emerald;
+    color: var(--success-text);
     font-weight: 700;
     transition: opacity 0.18s;
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px var(--ring-focus);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover {
+      transform: none;
+    }
+  }
+
   &:hover {
-    background: rgba(67, 97, 238, 0.06);
+    background: var(--accent-soft-strong);
     border-color: $indigo;
     color: var(--brand-text);
     transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(67, 97, 238, 0.12);
+    box-shadow: var(--shadow-sm);
     .chip-action {
       opacity: 1;
     }
@@ -573,11 +664,11 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   &.agrupador-chip-selected {
     background: linear-gradient(135deg, $indigo 0%, $indigo-dk 100%);
     border-color: $indigo;
-    color: white;
-    box-shadow: 0 3px 10px rgba(67, 97, 238, 0.35);
+    color: var(--on-brand);
+    box-shadow: var(--shadow-brand);
     .chip-action {
       opacity: 1;
-      color: rgba(255, 255, 255, 0.9);
+      color: var(--on-brand);
     }
   }
 }
@@ -589,7 +680,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   left: 50%;
   transform: translateX(-50%) translateY(80px);
   background: linear-gradient(135deg, var(--color-navy-deep) 0%, var(--color-blue-900) 100%);
-  color: white;
+  color: var(--on-nav);
   padding: 13px 24px;
   border-radius: 12px;
   font-family: var(--font-body);
@@ -602,7 +693,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: $shadow-lg;
   max-width: 480px;
   text-align: center;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--nav-border);
 
   &.show {
     opacity: 1;

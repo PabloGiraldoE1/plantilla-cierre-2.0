@@ -74,6 +74,8 @@ En desarrollo, `ng serve` usa `src/environments/environment.development.ts` (`ht
 
 ## ☁️ Proxy (Cloudflare Worker)
 
+> **Nota:** la carpeta `proxy-groq/` y el Worker `plantilla-cierre-groq` conservan ese nombre por historia (evita un redeploy y mantiene estable la URL de producción). Hoy **solo contienen el proxy de Claude**: ya no hay nada de Groq.
+
 `proxy-groq/worker.js` expone una sola ruta (cualquier otra responde 404):
 
 | Método y ruta | Uso                                  | Secreto requerido  |

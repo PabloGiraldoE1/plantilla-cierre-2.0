@@ -50,4 +50,41 @@ describe('App', () => {
     expect(localStorage.getItem('equipo_seleccionado')).toBe('canales-masivos');
     expect(compiled.querySelector('.brand-sub')?.textContent).toContain('Canales Masivos');
   });
+  describe('diálogo inicial de equipo', () => {
+    it('se muestra al cargar, preselecciona el equipo guardado y bloquea la app', async () => {
+      localStorage.setItem('equipo_seleccionado', 'canal-digital-venta');
+      const fixture = TestBed.createComponent(App);
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      const dialogo = el.querySelector('[role="dialog"]');
+      expect(dialogo?.getAttribute('aria-modal')).toBe('true');
+      expect(el.querySelectorAll('input[name="equipo-inicial"]').length).toBe(3);
+      expect(
+        el.querySelector<HTMLInputElement>('#equipo-inicial-canal-digital-venta')!.checked,
+      ).toBe(true);
+      expect(el.querySelector('.app-container')?.hasAttribute('inert')).toBe(true);
+    });
+
+    it('Escape no lo cierra y Continuar aplica el equipo y lo cierra', async () => {
+      const fixture = TestBed.createComponent(App);
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      el.querySelector('[role="dialog"]')!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      await fixture.whenStable();
+      expect(el.querySelector('[role="dialog"]')).toBeTruthy();
+
+      const radio = el.querySelector<HTMLInputElement>('#equipo-inicial-canales-masivos')!;
+      radio.checked = true;
+      radio.dispatchEvent(new Event('change'));
+      el.querySelector<HTMLButtonElement>('.selector-continuar')!.click();
+      await fixture.whenStable();
+
+      expect(el.querySelector('[role="dialog"]')).toBeNull();
+      expect(el.querySelector('.app-container')?.hasAttribute('inert')).toBe(false);
+      expect(localStorage.getItem('equipo_seleccionado')).toBe('canales-masivos');
+      expect(el.querySelector('.brand-sub')?.textContent).toContain('Canales Masivos');
+    });
+  });
 });

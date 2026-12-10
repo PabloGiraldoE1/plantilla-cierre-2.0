@@ -353,6 +353,8 @@ export class PlantillaTecnicaComponent {
   private mostrarToast(mensaje: string, tipo: Toast['tipo']): void {
     clearTimeout(this.temporizadorToast);
     this.toast.set({ mensaje, tipo });
-    this.temporizadorToast = setTimeout(() => this.toast.set(null), 3500);
+    // Los errores se muestran más tiempo para que el usuario pueda leer la causa.
+    const duracion = tipo === 'error' ? 8000 : 3500;
+    this.temporizadorToast = setTimeout(() => this.toast.set(null), duracion);
   }
 }

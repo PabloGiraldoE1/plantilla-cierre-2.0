@@ -1,0 +1,33 @@
+<div class="selector-overlay">
+  <div
+    class="selector-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="selector-equipo-titulo"
+    aria-describedby="selector-equipo-desc"
+  >
+    <h2 id="selector-equipo-titulo" class="selector-titulo">¿A qué equipo perteneces?</h2>
+    <p id="selector-equipo-desc" class="selector-desc">
+      Elige tu equipo para ver su plantilla. Puedes cambiarlo después desde la barra superior.
+    </p>
+
+    <fieldset class="selector-grupo">
+      <legend class="selector-legend">Equipo</legend>
+      @for (e of equipos; track e.id) {
+        <div class="selector-opcion">
+          <input
+            type="radio"
+            name="equipo-inicial"
+            [id]="'equipo-inicial-' + e.id"
+            [value]="e.id"
+            [checked]="e.id === seleccionado()"
+            (change)="elegir(e.id)"
+          />
+          <label [for]="'equipo-inicial-' + e.id">{{ e.nombre }}</label>
+        </div>
+      }
+    </fieldset>
+
+    <button type="button" class="selector-continuar" (click)="continuar()">Continuar</button>
+  </div>
+</div>
