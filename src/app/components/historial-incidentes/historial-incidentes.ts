@@ -1,4 +1,12 @@
-import { Component, OnInit, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -19,6 +27,7 @@ const MENSAJE_CIERRE =
   selector: 'app-historial-incidentes',
   imports: [FormsModule, Icon, PageHeader, Toast, EstadoVacio, TooltipDirective],
   templateUrl: './historial-incidentes.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './historial-incidentes.scss',
 })
 export class HistorialIncidentes implements OnInit {

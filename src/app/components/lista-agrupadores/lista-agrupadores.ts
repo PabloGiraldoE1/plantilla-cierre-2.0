@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { IncidenteService, AppTicketSection } from '../../services/incidente';
@@ -13,6 +13,7 @@ import { TooltipDirective } from '../../directives/tooltip';
   selector: 'app-lista-agrupadores',
   imports: [FormsModule, Icon, PageHeader, Toast, EstadoVacio, TooltipDirective],
   templateUrl: './lista-agrupadores.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './lista-agrupadores.scss',
 })
 export class ListaAgrupadores {

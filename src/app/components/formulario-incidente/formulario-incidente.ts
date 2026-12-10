@@ -7,6 +7,7 @@ import {
   signal,
   computed,
   untracked,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {
@@ -50,6 +51,7 @@ const PREFIJO_CAPACITACION = 'Capacitación de usuario o proceso';
     TooltipDirective,
   ],
   templateUrl: './formulario-incidente.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './formulario-incidente.scss',
 })
 export class FormularioIncidente implements OnInit, OnDestroy {
