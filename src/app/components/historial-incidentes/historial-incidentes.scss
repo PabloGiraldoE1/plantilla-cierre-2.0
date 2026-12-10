@@ -15,84 +15,19 @@ $text-soft: var(--text-secondary);
 $text-muted: var(--text-muted);
 $shadow-sm: var(--shadow-sm);
 $shadow-md: var(--shadow-md);
-$transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
 .historial-container {
   max-width: 1400px;
   margin: 0 auto;
   padding: 24px 20px;
   font-family: var(--font-body);
-  animation: fadeInUp 0.4s ease;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
 }
 
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-// ===== PAGE HEADER =========================================
-.page-header {
+// ===== ESTADÍSTICAS (slot del page-header) ================
+.stats-row {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-  margin-bottom: 22px;
-  flex-wrap: wrap;
-
-  .header-content {
-    position: relative;
-    padding-bottom: var(--space-4);
-
-    // Barra de acento decorativa bajo el título
-    &::after {
-      content: '';
-      position: absolute;
-      left: 0;
-      bottom: 0;
-      width: 96px;
-      height: 4px;
-      border-radius: var(--radius-pill);
-      background: var(--vivid-gradient);
-    }
-
-    h1 {
-      font-family: var(--font-heading);
-      font-size: 1.9rem;
-      font-weight: 800;
-      letter-spacing: -0.035em;
-      background: var(--heading-gradient);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      margin: 0 0 4px 0;
-
-      @media (max-width: 768px) {
-        font-size: 1.35rem;
-      }
-    }
-
-    .header-sub {
-      color: $text-muted;
-      font-size: 0.88rem;
-      margin: 0;
-    }
-  }
-
-  .stats-row {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-  }
+  gap: 10px;
+  align-items: center;
 }
 
 .stat-pill {
@@ -142,19 +77,25 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
 
-// ===== FILTER BAR ==========================================
+// ===== FILTER BAR (sticky) ================================
 .filter-bar {
-  display: flex;
+  position: sticky;
+  top: var(--nav-h);
+  z-index: var(--z-sticky);
   gap: 12px;
-  align-items: center;
-  background: $bg-card;
-  border-radius: 14px;
-  padding: 14px 18px;
-  box-shadow: $shadow-md;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-md);
   margin-bottom: 18px;
-  border: 1.5px solid $border;
-  flex-wrap: wrap;
-  @include fx.entrada(1);
+}
+
+.result-count {
+  font-size: 0.82rem;
+  color: $text-muted;
+  white-space: nowrap;
+}
+
+.btn-limpiar {
+  margin-left: auto;
 }
 
 .search-wrapper {
@@ -166,7 +107,10 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   border: 1.5px solid $border;
   border-radius: 10px;
   padding: 0 12px;
-  transition: $transition;
+  transition:
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
 
   &:focus-within {
     border-color: var(--border-focus);
@@ -218,22 +162,26 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
 // ===== TABLA ===============================================
 .table-wrapper {
-  background: $bg-card;
+  // Contenedor con scroll propio: el thead y la primera columna son sticky.
+  position: relative;
+  max-height: var(--panel-max-h);
+  overflow: auto;
   border-radius: 16px;
+  clip-path: inset(0 round 16px);
+  background: $bg-card;
   box-shadow: $shadow-md;
   border: 1.5px solid $border;
-  overflow: hidden;
-  position: relative;
-  @include fx.entrada(2);
 
   // Borde superior en degradado (decorativo)
   &::before {
     content: '';
-    position: absolute;
+    position: sticky;
+    display: block;
     top: 0;
     left: 0;
-    right: 0;
     height: 4px;
+    margin-bottom: -4px;
+    z-index: 4;
     background: var(--vivid-gradient);
     pointer-events: none;
   }
@@ -241,12 +189,16 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
 .historial-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
 
   thead {
-    background: linear-gradient(100deg, var(--color-navy) 0%, var(--color-navy-700) 100%);
-
     th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: linear-gradient(100deg, var(--color-navy) 0%, var(--color-navy-700) 100%);
+      background-color: var(--color-navy);
       padding: 13px 15px;
       text-align: left;
       font-family: var(--font-body);
@@ -257,6 +209,11 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
       letter-spacing: 0.6px;
       white-space: nowrap;
 
+      &:first-child {
+        left: 0;
+        z-index: 4;
+      }
+
       &.th-actions {
         text-align: center;
       }
@@ -265,17 +222,34 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
   tbody {
     .historial-row {
-      border-bottom: 1px solid var(--bg-muted);
       transition:
-        background 0.18s,
-        box-shadow 0.18s;
+        background-color var(--dur-fast) var(--ease),
+        box-shadow var(--dur-fast) var(--ease);
 
-      &:last-child {
+      td {
+        border-bottom: 1px solid var(--bg-muted);
+        transition: background-color var(--dur-fast) var(--ease);
+      }
+
+      &:last-child td {
         border-bottom: none;
       }
+
       &:hover {
-        background: var(--accent-soft);
+        background: var(--row-hover);
         box-shadow: inset 3px 0 0 var(--color-indigo);
+
+        td.td-fecha {
+          background-color: var(--bg-surface);
+          background-image: linear-gradient(var(--row-hover), var(--row-hover));
+        }
+        .action-btn {
+          opacity: 1;
+        }
+      }
+
+      &:focus-within .action-btn {
+        opacity: 1;
       }
     }
 
@@ -288,8 +262,30 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
 
+// Primera columna sticky con sombras de scroll horizontal
 .td-fecha {
+  position: sticky;
+  left: 0;
+  z-index: 2;
   white-space: nowrap;
+  background-color: var(--bg-surface);
+  background-image:
+    linear-gradient(to right, var(--bg-surface) 30%, transparent),
+    linear-gradient(to left, transparent, var(--bg-surface) 70%),
+    linear-gradient(to right, var(--scroll-shadow), transparent),
+    linear-gradient(to left, transparent, var(--scroll-shadow));
+  background-position:
+    left center,
+    right center,
+    left center,
+    right center;
+  background-repeat: no-repeat;
+  background-size:
+    20px 100%,
+    20px 100%,
+    10px 100%,
+    10px 100%;
+  background-attachment: local, local, scroll, scroll;
   .fecha-text {
     color: $text-muted;
     font-size: 0.8rem;
@@ -401,7 +397,19 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   color: var(--text-tertiary);
   cursor: pointer;
   border-radius: 10px;
-  transition: $transition;
+  opacity: 0.7;
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
 
   &:hover {
     transform: translateY(-2px);
@@ -409,9 +417,8 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--border-focus);
-    outline-offset: 2px;
-    box-shadow: 0 0 0 4px var(--ring-focus);
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -440,113 +447,8 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
 
-// ===== BOTONES ============================================
-.btn {
-  padding: 10px 20px;
-  border: none;
-  border-radius: 9px;
-  font-family: var(--font-body);
-  font-size: 0.88rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: $transition;
-  white-space: nowrap;
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-  &:not(:disabled):hover {
-    transform: translateY(-2px);
-    box-shadow: $shadow-md;
-  }
-
-  &:focus-visible {
-    outline: 3px solid var(--border-focus);
-    outline-offset: 3px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-    &:not(:disabled):hover {
-      transform: none;
-    }
-  }
-
-  &.btn-danger {
-    // Rosa profundo con texto blanco: contraste AA en ambos temas
-    background: linear-gradient(135deg, var(--color-rose-dark) 0%, var(--color-rose-deep) 100%);
-    color: var(--on-brand);
-    box-shadow: var(--shadow-md);
-  }
-}
-
-// ===== EMPTY STATE ========================================
-.empty-state {
-  text-align: center;
-  padding: 64px 20px;
-  background: $bg-card;
-  border-radius: 16px;
-  box-shadow: $shadow-md;
-  border: 1.5px solid $border;
-  @include fx.entrada(1);
-
-  .empty-icon {
-    font-size: 4rem;
-    display: block;
-    margin-bottom: 18px;
-    opacity: 0.5;
-  }
-
-  h3 {
-    font-family: var(--font-heading);
-    color: $text-soft;
-    font-size: 1.3rem;
-    font-weight: 700;
-    margin-bottom: 8px;
-  }
-
-  p {
-    color: $text-muted;
-    font-size: 0.9rem;
-    margin: 0;
-  }
-}
-
-// ===== TOAST ==============================================
-.toast {
-  position: fixed;
-  bottom: 28px;
-  left: 50%;
-  transform: translateX(-50%) translateY(80px);
-  background: linear-gradient(135deg, $navy 0%, var(--color-blue-900) 100%);
-  color: var(--on-nav);
-  padding: 13px 24px;
-  border-radius: 12px;
-  font-family: var(--font-body);
-  font-size: 0.88rem;
-  font-weight: 500;
-  z-index: 9999;
-  opacity: 0;
-  visibility: hidden;
-  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: $shadow-md;
-  max-width: 460px;
-  text-align: center;
-  border: 1px solid var(--nav-border);
-
-  &.show {
-    opacity: 1;
-    visibility: visible;
-    transform: translateX(-50%) translateY(0);
-  }
-}
-
 // ===== RESPONSIVE =========================================
 @media (max-width: 1024px) {
-  .table-wrapper {
-    overflow-x: auto;
-  }
   .historial-table {
     min-width: 680px;
   }
@@ -556,17 +458,19 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   .historial-container {
     padding: 16px 12px;
   }
-  .page-header {
-    flex-direction: column;
+  .stats-row {
+    flex-wrap: wrap;
   }
   .filter-bar {
     flex-direction: column;
+    align-items: stretch;
   }
   .search-wrapper {
     min-width: unset;
     width: 100%;
   }
-  .btn {
+  .btn-limpiar {
     width: 100%;
+    margin-left: 0;
   }
 }

@@ -312,7 +312,11 @@
     var(--color-indigo-lt) 45%,
     var(--color-cyan) 100%
   );
-  --brand-gradient: linear-gradient(135deg, var(--color-indigo-dark) 0%, var(--color-cyan-dark) 100%);
+  --brand-gradient: linear-gradient(
+    135deg,
+    var(--color-indigo-dark) 0%,
+    var(--color-cyan-dark) 100%
+  );
   --vivid-gradient: linear-gradient(
     120deg,
     var(--color-indigo) 0%,
@@ -708,7 +712,9 @@ textarea:focus-visible {
   position: relative;
   /* Acento superior en capas de fondo: no requiere overflow:hidden, asi
      position:sticky funciona dentro de la tarjeta */
-  background: var(--brand-gradient) top / 100% 3px no-repeat, var(--bg-surface);
+  background:
+    var(--brand-gradient) top / 100% 3px no-repeat,
+    var(--bg-surface);
 }
 
 /* Algunos componentes fijan su propio background y anulan la capa: este
@@ -722,15 +728,4 @@ textarea:focus-visible {
   background: var(--brand-gradient);
   opacity: 0.9;
   pointer-events: none;
-}
-
-/* =====================================================
-   TOAST — icono, color de estado y entrada suave
-   ===================================================== */
-.toast {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  border-left: 4px solid var(--color-cyan) !important;
-  backdrop-filter: blur(6px);
 }

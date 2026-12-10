@@ -1,186 +1,206 @@
 <div class="formulario-container">
-  <div class="header">
-    <h1><app-icon name="wrench" /> RAIZALES</h1>
-    <p>Gestión de raizales técnicos</p>
-  </div>
+  <app-page-header titulo="RAIZALES" icono="wrench" subtitulo="Gestión de raizales técnicos" />
 
   <div class="main-layout">
     <form [formGroup]="formulario" class="formulario" (ngSubmit)="generarTexto()" novalidate>
-      <div class="fila-campos">
-        <!-- Aplicación Afectada -->
+      <fieldset class="grupo">
+        <legend>Identificación</legend>
+        <div class="fila-campos">
+          <!-- Aplicación Afectada -->
+          <div class="form-group">
+            <label for="aplicacionAfectada">Aplicación Afectada *</label>
+            <input
+              id="aplicacionAfectada"
+              type="text"
+              formControlName="aplicacionAfectada"
+              [maxlength]="maxCampo"
+              [class.invalid]="isFieldInvalid('aplicacionAfectada')"
+              [attr.aria-invalid]="isFieldInvalid('aplicacionAfectada')"
+              [attr.aria-describedby]="
+                isFieldInvalid('aplicacionAfectada')
+                  ? 'aplicacionAfectada-error aplicacionAfectada-count'
+                  : 'aplicacionAfectada-count'
+              "
+              placeholder="Ej: AUS"
+              autocomplete="off"
+            />
+            @if (isFieldInvalid('aplicacionAfectada')) {
+              <span class="error-message" id="aplicacionAfectada-error">
+                Este campo es obligatorio
+              </span>
+            }
+            <span class="contador" id="aplicacionAfectada-count">
+              {{ largoAplicacion() }}/{{ maxCampo }}
+            </span>
+            <span class="sr-only" aria-live="polite">{{ avisoLimiteAplicacion() }}</span>
+          </div>
+
+          <!-- Título Raizal -->
+          <div class="form-group">
+            <label for="tituloRaizal">Título Raizal *</label>
+            <input
+              id="tituloRaizal"
+              type="text"
+              formControlName="tituloRaizal"
+              [maxlength]="maxCampo"
+              [class.invalid]="isFieldInvalid('tituloRaizal')"
+              [attr.aria-invalid]="isFieldInvalid('tituloRaizal')"
+              [attr.aria-describedby]="
+                isFieldInvalid('tituloRaizal')
+                  ? 'tituloRaizal-hint tituloRaizal-error tituloRaizal-count'
+                  : 'tituloRaizal-hint tituloRaizal-count'
+              "
+              placeholder="Ej: AUS - Lentitud al expedir un radicado"
+              autocomplete="off"
+            />
+            <span class="hint" id="tituloRaizal-hint">
+              Formato: Aplicación Afectada - Descripción breve del error
+            </span>
+            @if (isFieldInvalid('tituloRaizal')) {
+              <span class="error-message" id="tituloRaizal-error">
+                @if (formulario.controls.tituloRaizal.hasError('required')) {
+                  Este campo es obligatorio
+                } @else {
+                  El título debe empezar con "{{
+                    formulario.controls.aplicacionAfectada.value.trim()
+                  }}
+                  - " y seguir con una descripción breve del error
+                }
+              </span>
+            }
+            <span class="contador" id="tituloRaizal-count">
+              {{ largoTitulo() }}/{{ maxCampo }}
+            </span>
+            <span class="sr-only" aria-live="polite">{{ avisoLimiteTitulo() }}</span>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="grupo">
+        <legend>Detalle</legend>
+        <!-- Incidentes -->
         <div class="form-group">
-          <label for="aplicacionAfectada">Aplicación Afectada *</label>
-          <input
-            id="aplicacionAfectada"
-            type="text"
-            formControlName="aplicacionAfectada"
-            [maxlength]="maxCampo"
-            [class.invalid]="isFieldInvalid('aplicacionAfectada')"
-            [attr.aria-invalid]="isFieldInvalid('aplicacionAfectada')"
+          <label for="incidentes">Incidentes *</label>
+          <textarea
+            id="incidentes"
+            formControlName="incidentes"
+            [maxlength]="maxIncidentes"
+            [class.invalid]="isFieldInvalid('incidentes')"
+            [attr.aria-invalid]="isFieldInvalid('incidentes')"
             [attr.aria-describedby]="
-              isFieldInvalid('aplicacionAfectada')
-                ? 'aplicacionAfectada-error aplicacionAfectada-count'
-                : 'aplicacionAfectada-count'
+              isFieldInvalid('incidentes')
+                ? 'incidentes-error incidentes-count'
+                : 'incidentes-count'
             "
-            placeholder="Ej: AUS"
-            autocomplete="off"
-          />
-          @if (isFieldInvalid('aplicacionAfectada')) {
-            <span class="error-message" id="aplicacionAfectada-error">
+            placeholder="Indica los incidentes asociados (números y descripción breve)"
+            rows="4"
+          ></textarea>
+          @if (isFieldInvalid('incidentes')) {
+            <span class="error-message" id="incidentes-error"> Este campo es obligatorio </span>
+          }
+          <span class="contador" id="incidentes-count">
+            {{ largoIncidentes() }}/{{ maxIncidentes }}
+          </span>
+          <span class="sr-only" aria-live="polite">{{ avisoLimiteIncidentes() }}</span>
+        </div>
+
+        <!-- Solución Puntual -->
+        <div class="form-group">
+          <label for="solucionPuntual">Solución Puntual (opcional)</label>
+          <textarea
+            id="solucionPuntual"
+            formControlName="solucionPuntual"
+            [maxlength]="maxSolucion"
+            [class.invalid]="isFieldInvalid('solucionPuntual')"
+            [attr.aria-invalid]="isFieldInvalid('solucionPuntual')"
+            aria-describedby="solucionPuntual-count"
+            placeholder="Describe la solución puntual aplicada, si existe"
+            rows="5"
+          ></textarea>
+          <span class="contador" id="solucionPuntual-count">
+            {{ largoSolucion() }}/{{ maxSolucion }}
+          </span>
+          <span class="sr-only" aria-live="polite">{{ avisoLimiteSolucion() }}</span>
+        </div>
+
+        <!-- Contexto técnico del error -->
+        <div class="form-group">
+          <label for="contextoTecnico">Contexto técnico del error *</label>
+          <textarea
+            id="contextoTecnico"
+            formControlName="contextoTecnico"
+            [maxlength]="maxContexto"
+            [class.invalid]="isFieldInvalid('contextoTecnico')"
+            [attr.aria-invalid]="isFieldInvalid('contextoTecnico')"
+            [attr.aria-describedby]="
+              isFieldInvalid('contextoTecnico')
+                ? 'contextoTecnico-error contextoTecnico-count'
+                : 'contextoTecnico-count'
+            "
+            placeholder="Indica los microservicios, la base de datos o el proceso involucrado y el error que se presenta (mensaje, código, trazas)"
+            rows="6"
+          ></textarea>
+          @if (isFieldInvalid('contextoTecnico')) {
+            <span class="error-message" id="contextoTecnico-error">
               Este campo es obligatorio
             </span>
           }
-          <span class="contador" id="aplicacionAfectada-count">
-            {{ largoAplicacion() }}/{{ maxCampo }}
+          <span class="contador" id="contextoTecnico-count">
+            {{ largoContexto() }}/{{ maxContexto }}
           </span>
-          <span class="sr-only" aria-live="polite">{{ avisoLimiteAplicacion() }}</span>
+          <span class="sr-only" aria-live="polite">{{ avisoLimiteContexto() }}</span>
         </div>
+      </fieldset>
 
-        <!-- Título Raizal -->
-        <div class="form-group">
-          <label for="tituloRaizal">Título Raizal *</label>
-          <input
-            id="tituloRaizal"
-            type="text"
-            formControlName="tituloRaizal"
-            [maxlength]="maxCampo"
-            [class.invalid]="isFieldInvalid('tituloRaizal')"
-            [attr.aria-invalid]="isFieldInvalid('tituloRaizal')"
-            [attr.aria-describedby]="
-              isFieldInvalid('tituloRaizal')
-                ? 'tituloRaizal-hint tituloRaizal-error tituloRaizal-count'
-                : 'tituloRaizal-hint tituloRaizal-count'
-            "
-            placeholder="Ej: AUS - Lentitud al expedir un radicado"
-            autocomplete="off"
-          />
-          <span class="hint" id="tituloRaizal-hint">
-            Formato: Aplicación Afectada - Descripción breve del error
-          </span>
-          @if (isFieldInvalid('tituloRaizal')) {
-            <span class="error-message" id="tituloRaizal-error">
-              @if (formulario.controls.tituloRaizal.hasError('required')) {
-                Este campo es obligatorio
-              } @else {
-                El título debe empezar con "{{
-                  formulario.controls.aplicacionAfectada.value.trim()
-                }}
-                - " y seguir con una descripción breve del error
-              }
-            </span>
-          }
-          <span class="contador" id="tituloRaizal-count"> {{ largoTitulo() }}/{{ maxCampo }} </span>
-          <span class="sr-only" aria-live="polite">{{ avisoLimiteTitulo() }}</span>
-        </div>
-      </div>
-
-      <!-- Incidentes -->
-      <div class="form-group">
-        <label for="incidentes">Incidentes *</label>
-        <textarea
-          id="incidentes"
-          formControlName="incidentes"
-          [maxlength]="maxIncidentes"
-          [class.invalid]="isFieldInvalid('incidentes')"
-          [attr.aria-invalid]="isFieldInvalid('incidentes')"
-          [attr.aria-describedby]="
-            isFieldInvalid('incidentes') ? 'incidentes-error incidentes-count' : 'incidentes-count'
-          "
-          placeholder="Indica los incidentes asociados (números y descripción breve)"
-          rows="4"
-        ></textarea>
-        @if (isFieldInvalid('incidentes')) {
-          <span class="error-message" id="incidentes-error"> Este campo es obligatorio </span>
-        }
-        <span class="contador" id="incidentes-count">
-          {{ largoIncidentes() }}/{{ maxIncidentes }}
-        </span>
-        <span class="sr-only" aria-live="polite">{{ avisoLimiteIncidentes() }}</span>
-      </div>
-
-      <!-- Solución Puntual -->
-      <div class="form-group">
-        <label for="solucionPuntual">Solución Puntual (opcional)</label>
-        <textarea
-          id="solucionPuntual"
-          formControlName="solucionPuntual"
-          [maxlength]="maxSolucion"
-          [class.invalid]="isFieldInvalid('solucionPuntual')"
-          [attr.aria-invalid]="isFieldInvalid('solucionPuntual')"
-          aria-describedby="solucionPuntual-count"
-          placeholder="Describe la solución puntual aplicada, si existe"
-          rows="5"
-        ></textarea>
-        <span class="contador" id="solucionPuntual-count">
-          {{ largoSolucion() }}/{{ maxSolucion }}
-        </span>
-        <span class="sr-only" aria-live="polite">{{ avisoLimiteSolucion() }}</span>
-      </div>
-
-      <!-- Contexto técnico del error -->
-      <div class="form-group">
-        <label for="contextoTecnico">Contexto técnico del error *</label>
-        <textarea
-          id="contextoTecnico"
-          formControlName="contextoTecnico"
-          [maxlength]="maxContexto"
-          [class.invalid]="isFieldInvalid('contextoTecnico')"
-          [attr.aria-invalid]="isFieldInvalid('contextoTecnico')"
-          [attr.aria-describedby]="
-            isFieldInvalid('contextoTecnico')
-              ? 'contextoTecnico-error contextoTecnico-count'
-              : 'contextoTecnico-count'
-          "
-          placeholder="Indica los microservicios, la base de datos o el proceso involucrado y el error que se presenta (mensaje, código, trazas)"
-          rows="6"
-        ></textarea>
-        @if (isFieldInvalid('contextoTecnico')) {
-          <span class="error-message" id="contextoTecnico-error"> Este campo es obligatorio </span>
-        }
-        <span class="contador" id="contextoTecnico-count">
-          {{ largoContexto() }}/{{ maxContexto }}
-        </span>
-        <span class="sr-only" aria-live="polite">{{ avisoLimiteContexto() }}</span>
-      </div>
-
-      <!-- Imágenes para el análisis -->
-      <div class="form-group imagenes">
-        <label for="imagenesAnalisis">Imágenes para el análisis (opcional)</label>
-        <input
-          id="imagenesAnalisis"
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          multiple
-          [disabled]="!puedeAgregarImagenes() || procesandoImagenes()"
-          aria-describedby="imagenes-hint"
-          (change)="alSeleccionarImagenes($event)"
-        />
-        <span class="hint" id="imagenes-hint" aria-live="polite">
-          Hasta {{ maxImagenes }} imágenes (PNG, JPEG o WebP, máx. 10 MB). Se reducen en tu
-          navegador y no se guardan.
-          @if (procesandoImagenes()) {
-            Procesando…
-          }
-        </span>
-        @if (imagenes().length > 0) {
-          <ul class="miniaturas">
-            @for (img of imagenes(); track $index) {
-              <li class="miniatura">
-                <img [src]="'data:image/jpeg;base64,' + img.data" [alt]="img.nombre" />
-                <span class="miniatura-nombre">{{ img.nombre }}</span>
-                <button
-                  type="button"
-                  class="btn-quitar"
-                  [attr.aria-label]="'Quitar imagen ' + img.nombre"
-                  (click)="quitarImagen($index)"
-                >
-                  Quitar
-                </button>
-              </li>
+      <fieldset class="grupo">
+        <legend>Evidencia</legend>
+        <!-- Imágenes para el análisis -->
+        <div class="form-group imagenes">
+          <label for="imagenesAnalisis">Imágenes para el análisis (opcional)</label>
+          <div
+            class="zona-soltar"
+            [class.deshabilitada]="!puedeAgregarImagenes() || procesandoImagenes()"
+          >
+            <app-icon name="inbox-down" [size]="28" />
+            <span class="zona-texto">Arrastra imágenes aquí o haz clic para seleccionarlas</span>
+            <input
+              id="imagenesAnalisis"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              multiple
+              [disabled]="!puedeAgregarImagenes() || procesandoImagenes()"
+              aria-describedby="imagenes-hint"
+              (change)="alSeleccionarImagenes($event)"
+            />
+          </div>
+          <span class="hint" id="imagenes-hint" aria-live="polite">
+            Hasta {{ maxImagenes }} imágenes (PNG, JPEG o WebP, máx. 10 MB). Se reducen en tu
+            navegador y no se guardan.
+            @if (procesandoImagenes()) {
+              Procesando…
             }
-          </ul>
-        }
-      </div>
+          </span>
+          @if (imagenes().length > 0) {
+            <ul class="miniaturas">
+              @for (img of imagenes(); track $index) {
+                <li class="miniatura">
+                  <img [src]="'data:image/jpeg;base64,' + img.data" [alt]="img.nombre" />
+                  <span class="miniatura-nombre">{{ img.nombre }}</span>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-quitar"
+                    appTooltip="Quitar imagen"
+                    [attr.aria-label]="'Quitar imagen ' + img.nombre"
+                    (click)="quitarImagen($index)"
+                  >
+                    Quitar
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </fieldset>
 
       <!-- Botones de Acción -->
       <div class="button-group">
@@ -204,15 +224,16 @@
     </form>
 
     <!-- Área de Texto Generado -->
-    <div class="texto-generado-container">
+    <div class="texto-generado-container" [attr.aria-busy]="generando()">
       @if (hayTexto()) {
-        <div class="texto-generado">
+        <div class="texto-generado anim-fade">
           <section class="seccion" aria-labelledby="descripcion-titulo">
             <div class="texto-header">
               <h2 id="descripcion-titulo"><app-icon name="file-text" /> Descripción</h2>
               <button
                 type="button"
-                class="btn-copy"
+                class="btn btn-primary btn-copy"
+                appTooltip="Copiar al portapapeles"
                 aria-label="Copiar sección Descripción"
                 (click)="copiarSeccion('descripcion')"
               >
@@ -226,7 +247,8 @@
               <h2 id="criterios-titulo"><app-icon name="file-text" /> Criterios de Aceptación</h2>
               <button
                 type="button"
-                class="btn-copy"
+                class="btn btn-primary btn-copy"
+                appTooltip="Copiar al portapapeles"
                 aria-label="Copiar sección Criterios de Aceptación"
                 (click)="copiarSeccion('criterios')"
               >
@@ -242,20 +264,31 @@
             }
           </section>
         </div>
-      } @else {
-        <div class="texto-placeholder">
-          <div class="placeholder-icon"><app-icon name="file-text" [size]="48" /></div>
-          <p>El texto generado aparecerá aquí</p>
+      } @else if (generando()) {
+        <div class="skeleton" aria-hidden="true">
+          @for (i of [1, 2]; track i) {
+            <div class="skeleton-bloque">
+              <span class="skeleton-linea titulo"></span>
+              <span class="skeleton-linea"></span>
+              <span class="skeleton-linea"></span>
+              <span class="skeleton-linea corta"></span>
+            </div>
+          }
         </div>
+      } @else {
+        <app-estado-vacio
+          icono="file-text"
+          titulo="El texto generado aparecerá aquí"
+          descripcion="Completa el formulario y pulsa Generar Texto."
+        />
       }
     </div>
   </div>
 
-  <!-- Toast -->
-  @if (toast(); as t) {
-    <div class="toast" [class.toast-error]="t.tipo === 'error'" role="status" aria-live="polite">
-      <app-icon [name]="iconoToast()" [size]="18" />
-      <span>{{ t.mensaje }}</span>
-    </div>
-  }
+  <!-- Toast: la live region vive siempre en el DOM -->
+  <app-toast
+    [mensaje]="toast()?.mensaje ?? ''"
+    [tipo]="toast()?.tipo ?? 'exito'"
+    [visible]="!!toast()"
+  />
 </div>

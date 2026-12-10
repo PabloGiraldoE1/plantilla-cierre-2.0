@@ -4,10 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { IncidenteService, AppTicketSection } from '../../services/incidente';
 import { Icon } from '../icon/icon';
 import { EquipoService } from '../../services/equipo';
+import { PageHeader } from '../ui/page-header/page-header';
+import { Toast } from '../ui/toast/toast';
+import { EstadoVacio } from '../ui/estado-vacio/estado-vacio';
+import { TooltipDirective } from '../../directives/tooltip';
 
 @Component({
   selector: 'app-lista-agrupadores',
-  imports: [FormsModule, Icon],
+  imports: [FormsModule, Icon, PageHeader, Toast, EstadoVacio, TooltipDirective],
   templateUrl: './lista-agrupadores.html',
   styleUrl: './lista-agrupadores.scss',
 })

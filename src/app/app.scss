@@ -2,8 +2,9 @@
 // APP SHELL — Navbar · Main · Footer
 // ===================================================
 
-$nav-height: 66px;
-$footer-height: 54px;
+// Alturas coherentes con --nav-h (styles.scss); otros componentes calculan sticky con --nav-h.
+$nav-height: var(--nav-h);
+$footer-height: 44px;
 
 .app-container {
   min-height: 100vh;
@@ -17,7 +18,7 @@ $footer-height: 54px;
   top: 0;
   z-index: var(--z-nav);
   min-height: $nav-height;
-  padding: 0 var(--space-6);
+  padding: 0 var(--page-gutter);
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -48,7 +49,6 @@ $footer-height: 54px;
   }
 
   @media (max-width: 860px) {
-    padding: 0 var(--space-4);
     flex-wrap: wrap;
   }
 }
@@ -81,17 +81,17 @@ $footer-height: 54px;
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border-radius: var(--radius-md);
   // Acento amarillo/coral con icono oscuro (contraste >= 5.5:1)
   color: var(--on-sun);
   background: linear-gradient(135deg, var(--color-sun) 0%, var(--color-coral) 140%);
   box-shadow:
-    0 6px 18px var(--color-sun-soft),
-    0 2px 6px rgba(0, 0, 0, 0.25),
+    var(--shadow-sm),
+    0 0 0 3px var(--color-sun-soft),
     inset 0 1px 0 var(--nav-border);
-  transition: transform var(--dur) var(--ease-out);
+  transition: transform var(--dur) var(--ease-spring);
 }
 
 .brand-text {
@@ -205,31 +205,30 @@ $footer-height: 54px;
   transition:
     background var(--dur) var(--ease),
     color var(--dur) var(--ease),
-    transform var(--dur) var(--ease-out);
+    border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
 
-  // Indicador animado: barra amarilla que crece desde el centro (hover/foco/activo)
+  // Subrayado animado: crece de izquierda a derecha (hover/foco/activo)
   &::after {
     content: '';
     position: absolute;
-    left: 22%;
-    right: 22%;
-    bottom: 3px;
-    height: 3px;
+    left: var(--space-4);
+    right: var(--space-4);
+    bottom: 4px;
+    height: 2px;
     border-radius: var(--radius-pill);
     background: var(--color-sun);
     transform: scaleX(0);
-    transform-origin: center;
+    transform-origin: left center;
     transition: transform var(--dur) var(--ease-out);
   }
 
   &:hover {
     color: var(--on-nav);
     background: var(--nav-glass);
-    border-color: var(--nav-border);
-    transform: translateY(-1px);
 
     &::after {
-      transform: scaleX(0.45);
+      transform: scaleX(1);
     }
   }
 
@@ -239,17 +238,17 @@ $footer-height: 54px;
     box-shadow: none;
 
     &::after {
-      transform: scaleX(0.45);
+      transform: scaleX(1);
     }
   }
 
-  // La pestana activa se distingue por fondo, peso y barra (no solo por color)
+  // La pestana activa se distingue por pill, peso y subrayado (no solo por color)
   &.active {
     color: var(--on-nav);
     background: var(--nav-glass-hover);
     font-weight: 800;
     border-color: var(--nav-border);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+    box-shadow: var(--shadow-sm);
 
     &::after {
       transform: scaleX(1);
@@ -259,27 +258,45 @@ $footer-height: 54px;
   @media (max-width: 860px) {
     justify-content: flex-start;
     padding: var(--space-3) var(--space-4);
-
-    &::after {
-      left: var(--space-4);
-      right: auto;
-      width: 28px;
-    }
   }
 }
 
 // ----- Selector de equipo -----
 .equipo-selector {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   padding-left: var(--space-4);
   border-left: 1px solid var(--nav-border);
 
+  // Chevron del select nativo (borde con currentColor, sin colores fijos)
+  &::after {
+    content: '';
+    position: absolute;
+    right: var(--space-4);
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid var(--on-nav-muted);
+    border-bottom: 2px solid var(--on-nav-muted);
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+    transition: transform var(--dur) var(--ease-out);
+  }
+
+  &:focus-within::after {
+    transform: translateY(-30%) rotate(225deg);
+  }
+
   @media (max-width: 860px) {
     justify-content: space-between;
     padding: var(--space-1);
     border-left: 0;
+
+    &::after {
+      right: var(--space-5);
+    }
   }
 }
 
@@ -308,8 +325,11 @@ $footer-height: 54px;
 }
 
 .equipo-select {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
+  appearance: none;
+  -webkit-appearance: none;
+  padding: var(--space-2) var(--space-8) var(--space-2) var(--space-4);
+  min-height: 36px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--nav-border);
   background: var(--nav-glass);
   color: var(--on-nav);
@@ -340,7 +360,7 @@ $footer-height: 54px;
 
   @media (max-width: 860px) {
     flex: 1;
-    padding: var(--space-3);
+    min-height: 44px;
   }
 }
 
@@ -360,15 +380,20 @@ $footer-height: 54px;
   cursor: pointer;
   transition:
     background var(--dur) var(--ease),
-    transform var(--dur) var(--ease-out);
+    transform var(--dur-fast) var(--ease-spring);
 
   &:hover {
     background: var(--nav-glass-hover);
-    transform: translateY(-1px);
   }
 
   &:active {
-    transform: translateY(0) scale(0.97);
+    transform: scale(0.96);
+  }
+
+  // El icono se crea de nuevo al cambiar de tema y entra girando
+  .theme-icon {
+    display: inline-flex;
+    animation: themeIconIn var(--dur-slow) var(--ease-spring) both;
   }
 
   &:focus-visible {
@@ -394,9 +419,9 @@ $footer-height: 54px;
 .main-content {
   flex: 1;
   width: 100%;
-  max-width: 1360px;
+  max-width: var(--content-max);
   margin: 0 auto;
-  padding: var(--space-10) var(--space-6);
+  padding: var(--space-8) var(--page-gutter);
   min-height: calc(100vh - #{$nav-height} - #{$footer-height});
   animation: pageIn var(--dur-slow) var(--ease-out);
 
@@ -405,7 +430,64 @@ $footer-height: 54px;
   }
 
   @media (max-width: 768px) {
-    padding: var(--space-4) var(--space-3);
+    padding: var(--space-4) var(--page-gutter);
+  }
+}
+
+// Compactacion del navbar al hacer scroll (solo con scroll-driven animations).
+// La altura no cambia: --nav-h se usa como offset sticky en otros componentes.
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .navbar {
+      animation: navCompact linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 120px;
+    }
+
+    .brand-mark {
+      animation: markCompact linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 120px;
+    }
+
+    .brand-sub {
+      animation: subCompact linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 120px;
+    }
+  }
+}
+
+@keyframes navCompact {
+  from {
+    box-shadow: var(--nav-shadow);
+  }
+  to {
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+@keyframes markCompact {
+  to {
+    transform: scale(0.88);
+  }
+}
+
+@keyframes subCompact {
+  to {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes themeIconIn {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0) scale(1);
   }
 }
 
@@ -413,7 +495,8 @@ $footer-height: 54px;
 @media (prefers-reduced-motion: reduce) {
   .navbar::after,
   .main-content,
-  .nav-menu.nav-menu-open {
+  .nav-menu.nav-menu-open,
+  .theme-toggle .theme-icon {
     animation: none;
   }
 
@@ -421,18 +504,19 @@ $footer-height: 54px;
   .nav-link::after,
   .nav-brand,
   .brand-mark,
+  .equipo-selector::after,
   .theme-toggle {
     transition: none;
   }
 
-  .nav-link:hover,
   .nav-brand:hover,
   .nav-brand:hover .brand-mark,
-  .theme-toggle:hover,
   .theme-toggle:active {
     transform: none;
   }
 
+  .nav-link:hover::after,
+  .nav-link:focus-visible::after,
   .nav-link.active::after {
     transform: scaleX(1);
   }
@@ -458,7 +542,7 @@ $footer-height: 54px;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-2) var(--page-gutter);
   font-size: var(--text-xs);
   letter-spacing: 0.02em;
   border-top: 1px solid var(--nav-border);

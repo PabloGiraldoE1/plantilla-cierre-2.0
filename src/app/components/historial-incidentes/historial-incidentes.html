@@ -1,11 +1,10 @@
 <div class="historial-container">
-  <!-- Header -->
-  <div class="page-header">
-    <div class="header-content">
-      <h1><app-icon name="chart" /> HISTORIAL DE PLANTILLAS</h1>
-      <p class="header-sub">Registro de incidentes guardados y sus datos de cierre · {{ equipo().nombre }}</p>
-    </div>
-    <div class="stats-row">
+  <app-page-header
+    titulo="Historial de plantillas"
+    icono="chart"
+    [subtitulo]="'Registro de incidentes guardados y sus datos de cierre · ' + equipo().nombre"
+  >
+    <div acciones class="stats-row">
       <div class="stat-pill">
         <span class="stat-num">{{ historial().length }}</span>
         <span class="stat-lbl">Total registros</span>
@@ -17,10 +16,10 @@
         </div>
       }
     </div>
-  </div>
+  </app-page-header>
 
   <!-- Barra de búsqueda y acciones -->
-  <div class="filter-bar">
+  <div class="filter-bar ui-toolbar">
     <div class="search-wrapper">
       <span class="search-icon"><app-icon name="search" /></span>
       <input
@@ -42,14 +41,22 @@
         </button>
       }
     </div>
-    <button class="btn btn-danger" (click)="limpiarHistorial()" [disabled]="historial().length === 0">
+    <span class="result-count">
+      {{ filteredHistorial().length }} de {{ historial().length }}
+    </span>
+    <button
+      type="button"
+      class="btn btn-danger btn-limpiar"
+      (click)="limpiarHistorial()"
+      [disabled]="historial().length === 0"
+    >
       <app-icon name="trash" /> Limpiar Todo
     </button>
   </div>
 
   <!-- Tabla -->
   @if (filteredHistorial().length > 0) {
-    <div class="table-wrapper">
+    <div class="table-wrapper ui-card anim-rise">
       <table class="historial-table">
         <thead>
           <tr>
@@ -68,7 +75,7 @@
                 <span class="fecha-text">{{ formatearFecha(incidente.fecha) }}</span>
               </td>
               <td class="td-causa">
-                <span class="causa-text" [title]="incidente.causaError">{{
+                <span class="causa-text" [appTooltip]="incidente.causaError || 'N/A'">{{
                   incidente.causaError || 'N/A'
                 }}</span>
               </td>
@@ -86,7 +93,7 @@
                     }}
                   </span>
                   @if (incidente.huRaizalOtro) {
-                    <span class="hu-motivo">
+                    <span class="hu-motivo" [appTooltip]="incidente.huRaizalOtro">
                       {{ incidente.huRaizalOtro }}
                     </span>
                   }
@@ -115,7 +122,7 @@
                   class="action-btn action-copy"
                   (click)="copiarIncidente(incidente)"
                   aria-label="Copiar incidente al portapapeles"
-                  title="Copiar al portapapeles"
+                  appTooltip="Copiar al portapapeles"
                 >
                   <app-icon name="clipboard" />
                 </button>
@@ -123,7 +130,7 @@
                   class="action-btn action-recover"
                   (click)="recuperarIncidente(incidente)"
                   aria-label="Recuperar incidente en el formulario"
-                  title="Recuperar en formulario"
+                  appTooltip="Recuperar en formulario"
                 >
                   <app-icon name="refresh" />
                 </button>
@@ -131,7 +138,7 @@
                   class="action-btn action-delete"
                   (click)="eliminarIncidente(incidente.id)"
                   aria-label="Eliminar incidente"
-                  title="Eliminar"
+                  appTooltip="Eliminar"
                 >
                   <app-icon name="trash" />
                 </button>
@@ -145,21 +152,18 @@
 
   <!-- Estado vacío -->
   @if (filteredHistorial().length === 0) {
-    <div class="empty-state">
-      <div class="empty-icon"><app-icon name="inbox" /></div>
-      <h3>No se encontraron registros</h3>
-      @if (searchTerm) {
-        <p>Ajusta los filtros de búsqueda</p>
-      }
-      @if (!searchTerm && historial().length === 0) {
-        <p>Aún no has guardado ningún incidente</p>
-      }
-    </div>
+    <app-estado-vacio
+      icono="inbox"
+      titulo="No se encontraron registros"
+      [descripcion]="
+        searchTerm
+          ? 'Ajusta los filtros de búsqueda'
+          : historial().length === 0
+            ? 'Aún no has guardado ningún incidente'
+            : undefined
+      "
+    />
   }
 </div>
 
-<!-- Toast -->
-<div class="toast" role="status" aria-live="polite" [class.show]="mostrarToast">
-  <app-icon name="check-circle" [size]="18" />
-  <span>{{ toastMessage }}</span>
-</div>
+<app-toast [mensaje]="toastMessage" [visible]="mostrarToast" />

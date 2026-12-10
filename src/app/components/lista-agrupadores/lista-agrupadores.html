@@ -1,34 +1,34 @@
 <div class="agrupadores-container">
-  <div class="page-header">
-    <h1><app-icon name="target" /> GENERADOR DE EXTERNAL TICKETS</h1>
-    <p class="page-subtitle">
-      Selecciona la aplicación, proceso y agrupador para generar el ticket externo
-    </p>
-  </div>
+  <app-page-header
+    titulo="Generador de External Tickets"
+    icono="target"
+    subtitulo="Selecciona la aplicación, proceso y agrupador para generar el ticket externo"
+  >
+    @if (secciones().length > 0) {
+      <div acciones class="acciones-globales">
+        <button type="button" class="btn btn-primary" (click)="expandirTodas()">
+          <app-icon name="plus" /> Expandir todas
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="colapsarTodas()">
+          <app-icon name="minus" /> Colapsar todas
+        </button>
+      </div>
+    }
+  </app-page-header>
 
   @if (secciones().length === 0) {
-    <p class="estado-vacio" role="status">
-      <app-icon name="info" [size]="18" />
-      <span>
-        Agrupadores en construcción para {{ equipo().nombre }} — se agregarán próximamente.
-      </span>
-    </p>
-  } @else {
-    <!-- Controles globales -->
-    <div class="global-controls">
-      <button type="button" class="btn-ctrl" (click)="expandirTodas()">
-        <app-icon name="plus" /> Expandir Todas
-      </button>
-      <button type="button" class="btn-ctrl btn-ctrl-secondary" (click)="colapsarTodas()">
-        <app-icon name="minus" /> Colapsar Todas
-      </button>
-    </div>
+    <app-estado-vacio
+      icono="info"
+      titulo="Agrupadores en construcción"
+      [descripcion]="'Agrupadores en construcción para ' + equipo().nombre + ' — se agregarán próximamente.'"
+      [anunciar]="true"
+    />
   }
 
   <!-- Secciones por Aplicación -->
   <div class="secciones-container">
     @for (seccion of secciones(); track seccion) {
-      <div class="seccion-app">
+      <div class="seccion-app ui-card">
         <!-- Header Colapsable -->
         <button
           type="button"
@@ -47,20 +47,16 @@
           </div>
           <div class="seccion-header-right">
             @if (seccion.externalTicket && !seccion.isOpen) {
-              <span class="seccion-ticket-preview">
+              <span class="seccion-ticket-preview" [appTooltip]="seccion.externalTicket">
                 {{ seccion.externalTicket }}
               </span>
             }
-            <app-icon
-              class="seccion-toggle-icon"
-              [name]="seccion.isOpen ? 'chevron-up' : 'chevron-down'"
-              [size]="18"
-            />
+            <app-icon class="seccion-toggle-icon" name="chevron-down" [size]="18" />
           </div>
         </button>
         <!-- Cuerpo de la sección -->
         @if (seccion.isOpen) {
-          <div class="seccion-body" [id]="'seccion-' + seccion.key">
+          <div class="seccion-body anim-rise" [id]="'seccion-' + seccion.key">
             <!-- Generador de Ticket -->
             <div class="ticket-generator-card">
               <h3 class="generator-title"><app-icon name="link" /> Generador de External Ticket</h3>
@@ -131,6 +127,7 @@
                         type="button"
                         class="clear-btn"
                         aria-label="Limpiar agrupador"
+                        appTooltip="Limpiar agrupador"
                         (click)="limpiarAgrupador(seccion)"
                       >
                         <app-icon name="x" />
@@ -138,7 +135,7 @@
                     }
                     @if (seccion.mostrarSugerencias) {
                       <ul
-                        class="sugerencias-lista"
+                        class="sugerencias-lista ui-dropdown"
                         role="listbox"
                         [id]="'sugerencias-' + seccion.key"
                       >
@@ -174,7 +171,7 @@
                   <div class="ticket-result-label">External Ticket generado:</div>
                   <div class="ticket-output-row">
                     <div class="ticket-value">{{ seccion.externalTicket }}</div>
-                    <button type="button" class="btn-copiar" (click)="copiarTicket(seccion)">
+                    <button type="button" class="btn btn-success btn-copiar" (click)="copiarTicket(seccion)">
                       <app-icon name="clipboard" /> Copiar
                     </button>
                   </div>
@@ -188,7 +185,7 @@
                 </div>
               }
               <!-- Botón para ver/ocultar lista de agrupadores -->
-              <button type="button" class="btn-ver-lista" (click)="toggleListaAgrupadores(seccion)">
+              <button type="button" class="btn btn-ghost btn-ver-lista" (click)="toggleListaAgrupadores(seccion)">
                 <app-icon [name]="seccion.mostrarListaAgrupadores ? 'eye-off' : 'eye'" />
                 {{ seccion.mostrarListaAgrupadores ? 'Ocultar' : 'Ver' }} agrupadores de
                 {{ seccion.nombre }}
@@ -223,8 +220,4 @@
   </div>
 </div>
 
-<!-- Toast de Notificaciones -->
-<div class="toast" role="status" aria-live="polite" [class.show]="mostrarToast">
-  <app-icon name="check-circle" [size]="18" />
-  <span>{{ toastMessage }}</span>
-</div>
+<app-toast [mensaje]="toastMessage" [visible]="mostrarToast" />

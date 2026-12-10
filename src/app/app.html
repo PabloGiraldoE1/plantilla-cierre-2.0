@@ -62,7 +62,11 @@
         (click)="alternarTema()"
         [attr.aria-pressed]="temaEfectivo() === 'dark'"
       >
-        <app-icon [name]="temaEfectivo() === 'dark' ? 'sun' : 'moon'" [size]="17" />
+        @if (temaEfectivo() === 'dark') {
+          <app-icon class="theme-icon" name="sun" [size]="17" />
+        } @else {
+          <app-icon class="theme-icon" name="moon" [size]="17" />
+        }
         <span class="theme-toggle-text">
           {{ temaEfectivo() === 'dark' ? 'Tema claro' : 'Tema oscuro' }}
         </span>

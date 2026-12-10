@@ -25,6 +25,11 @@ import { Incidente } from '../../models/incidente';
 import { BackendApiService, HURaizal } from '../../services/backend-api';
 import { Icon } from '../icon/icon';
 import { EquipoService } from '../../services/equipo';
+import { PageHeader } from '../ui/page-header/page-header';
+import { Toast } from '../ui/toast/toast';
+import { Dialogo } from '../ui/dialogo/dialogo';
+import { EstadoVacio } from '../ui/estado-vacio/estado-vacio';
+import { TooltipDirective } from '../../directives/tooltip';
 
 const MENSAJE_CIERRE =
   'Ha sido un gusto ayudarte. En breve recibirás un correo con la resolución del incidente y una breve encuesta de satisfacción. Solo tomará 3 minutos y tus comentarios nos ayudan a mejorar. ¡Gracias por tu confianza!';
@@ -34,7 +39,16 @@ const PREFIJO_CAPACITACION = 'Capacitación de usuario o proceso';
 
 @Component({
   selector: 'app-formulario-incidente',
-  imports: [ReactiveFormsModule, FormsModule, Icon],
+  imports: [
+    ReactiveFormsModule,
+    FormsModule,
+    Icon,
+    PageHeader,
+    Toast,
+    Dialogo,
+    EstadoVacio,
+    TooltipDirective,
+  ],
   templateUrl: './formulario-incidente.html',
   styleUrl: './formulario-incidente.scss',
 })

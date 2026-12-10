@@ -1,21 +1,20 @@
 <div class="formulario-container">
-  <div class="page-header">
-    <h1><app-icon name="clipboard" /> PLANTILLA CIERRE DE INCIDENTES</h1>
-    <p class="page-subtitle">
-      Completa los campos para generar el texto de cierre y registrar el incidente
-    </p>
-  </div>
+  <app-page-header
+    titulo="Plantilla cierre de incidentes"
+    icono="clipboard"
+    subtitulo="Completa los campos para generar el texto de cierre y registrar el incidente"
+  />
 
   <div class="main-content">
     <!-- FORMULARIO -->
-    <div class="form-section">
+    <div class="form-section anim-rise">
       <form [formGroup]="formulario" autocomplete="off">
         <!-- Clasificación del Incidente -->
         <fieldset class="fieldset">
           <legend><app-icon name="folder" /> Clasificación del Incidente</legend>
 
           <!-- Causa del Error -->
-          <div class="form-group">
+          <div class="form-group ui-field">
             <label for="causaError">Causa del Error <span class="required">*</span></label>
             <select
               id="causaError"
@@ -34,8 +33,28 @@
             }
           </div>
 
-          <!-- HU Raizal / Mejora -->
-          <div class="form-group">
+          <!-- Causa Raíz -->
+          <div class="form-group ui-field">
+            <label for="causaRaiz"
+              >Causa Raíz (Identificada/Sin Identificar) <span class="required">*</span></label
+            >
+            <select
+              id="causaRaiz"
+              formControlName="causaRaiz"
+              [class.invalid]="isFieldInvalid('causaRaiz')"
+            >
+              <option value="">-- Seleccione --</option>
+              @for (causa of causasRaiz; track causa) {
+                <option [value]="causa">{{ causa }}</option>
+              }
+            </select>
+            @if (isFieldInvalid('causaRaiz')) {
+              <span class="error">Campo obligatorio</span>
+            }
+          </div>
+
+          <!-- HU Raizal / Mejora (ancho completo) -->
+          <div class="form-group ui-field ancho-total">
             <label for="huRaizal">
               HU Raizal / Mejora <span class="required">*</span>
               <span class="field-note">Solo del listado o OTRO</span>
@@ -58,58 +77,58 @@
               />
               <button
                 type="button"
-                class="btn-ver-raizales"
+                class="btn btn-ghost btn-ver-raizales"
                 (click)="abrirModalRaizales()"
-                title="Ver listado completo"
+                appTooltip="Ver listado completo"
               >
                 <app-icon name="clipboard" /> Ver
               </button>
+
+              <!-- Sugerencias -->
+              @if (mostrarSugerenciasRaizal()) {
+                <ul class="ui-dropdown sugerencias-raizal" id="sugerencias-raizal" role="listbox">
+                  @for (raizal of sugerenciasRaizal(); track raizal) {
+                    <li
+                      role="option"
+                      [attr.aria-selected]="raizal.numero_historia === raizalSeleccionada()"
+                    >
+                      <button
+                        type="button"
+                        class="sugerencia-raizal-item"
+                        (mousedown)="seleccionarRaizal(raizal)"
+                        (click)="seleccionarRaizal(raizal)"
+                      >
+                        <strong>{{ raizal.numero_historia }}</strong> — {{ raizal.descripcion }}
+                      </button>
+                    </li>
+                  }
+                  <li role="option" aria-selected="false">
+                    <button
+                      type="button"
+                      class="sugerencia-raizal-otro"
+                      (mousedown)="seleccionarOtro()"
+                      (click)="seleccionarOtro()"
+                    >
+                      <app-icon name="plus" /> <strong>OTRO / No existe raizal</strong>
+                    </button>
+                  </li>
+                </ul>
+              }
             </div>
 
             @if (sinRaizales()) {
-              <p class="aviso-vacio" role="status">
-                <app-icon name="info" [size]="16" />
-                <span>
-                  Sin raizales configurados para {{ equipo().nombre }} — se agregarán
-                  próximamente. Puedes escribir OTRO para registrar el motivo manualmente.
-                </span>
-              </p>
-            }
-
-            <!-- Sugerencias -->
-            @if (mostrarSugerenciasRaizal()) {
-              <ul class="sugerencias-raizal" id="sugerencias-raizal" role="listbox">
-                @for (raizal of sugerenciasRaizal(); track raizal) {
-                  <li
-                    role="option"
-                    [attr.aria-selected]="raizal.numero_historia === raizalSeleccionada()"
-                  >
-                    <button
-                      type="button"
-                      class="sugerencia-raizal-item"
-                      (mousedown)="seleccionarRaizal(raizal)"
-                      (click)="seleccionarRaizal(raizal)"
-                    >
-                      <strong>{{ raizal.numero_historia }}</strong> — {{ raizal.descripcion }}
-                    </button>
-                  </li>
-                }
-                <li role="option" aria-selected="false">
-                  <button
-                    type="button"
-                    class="sugerencia-raizal-otro"
-                    (mousedown)="seleccionarOtro()"
-                    (click)="seleccionarOtro()"
-                  >
-                    <app-icon name="plus" /> <strong>OTRO / No existe raizal</strong>
-                  </button>
-                </li>
-              </ul>
+              <app-estado-vacio
+                class="aviso-vacio"
+                icono="info"
+                [titulo]="'Sin raizales configurados para ' + equipo().nombre"
+                descripcion="Se agregarán próximamente. Puedes escribir OTRO para registrar el motivo manualmente."
+                [anunciar]="true"
+              />
             }
 
             <!-- Campo OTRO: prefijo fijo + sufijo editable -->
             @if (mostrarCampoOtro()) {
-              <div class="campo-otro">
+              <div class="campo-otro anim-fade">
                 <label
                   >Motivo / Causa del error en la aplicación <span class="required">*</span></label
                 >
@@ -123,7 +142,7 @@
                 <!-- MODO FALLA: prefijo fijo + input libre -->
                 @if (!esCapacitacion()) {
                   <div class="prefijo-wrapper">
-                    <span class="prefijo-badge" title="Este texto no puede modificarse">
+                    <span class="prefijo-badge" appTooltip="Este texto no puede modificarse">
                       {{ prefijoCampoOtro() }}
                     </span>
                     <input
@@ -132,6 +151,7 @@
                       [(ngModel)]="sufijoCampoOtro"
                       [ngModelOptions]="{ standalone: true }"
                       (ngModelChange)="onSufijoChange()"
+                      aria-label="Complemento del motivo o causa del error"
                       placeholder="Ej: Firma, Expedición..."
                       maxlength="60"
                       autocomplete="off"
@@ -150,33 +170,13 @@
               <span class="error">Campo obligatorio</span>
             }
           </div>
-
-          <!-- Causa Raíz -->
-          <div class="form-group">
-            <label for="causaRaiz"
-              >Causa Raíz (Identificada/Sin Identificar) <span class="required">*</span></label
-            >
-            <select
-              id="causaRaiz"
-              formControlName="causaRaiz"
-              [class.invalid]="isFieldInvalid('causaRaiz')"
-            >
-              <option value="">-- Seleccione --</option>
-              @for (causa of causasRaiz; track causa) {
-                <option [value]="causa">{{ causa }}</option>
-              }
-            </select>
-            @if (isFieldInvalid('causaRaiz')) {
-              <span class="error">Campo obligatorio</span>
-            }
-          </div>
         </fieldset>
 
         <!-- Solución -->
         <fieldset class="fieldset">
           <legend><app-icon name="check-circle" /> Solución</legend>
 
-          <div class="form-group">
+          <div class="form-group ui-field ancho-total">
             <label for="descripcionSolucion">
               Descripción de la Solución <span class="required">*</span>
             </label>
@@ -197,7 +197,7 @@
             </span>
           </div>
 
-          <div class="form-group">
+          <div class="form-group ui-field">
             <label for="confirmacionUsuario">Confirmar Operatividad del Usuario Afectado</label>
             <select id="confirmacionUsuario" formControlName="confirmacionUsuario">
               <option value="Si">Sí</option>
@@ -206,13 +206,9 @@
           </div>
         </fieldset>
 
-        <!-- Botones -->
+        <!-- Botones (barra fija al pie de la tarjeta) -->
         <div class="button-group">
-          <button
-            type="button"
-            class="btn btn-primary"
-            (click)="generarTexto()"
-          >
+          <button type="button" class="btn btn-primary" (click)="generarTexto()">
             <app-icon name="file-text" /> Generar Texto
           </button>
           <button type="button" class="btn btn-success" (click)="guardarIncidente()">
@@ -226,11 +222,19 @@
     </div>
 
     <!-- RESULTADO -->
-    <div class="result-section">
+    <div class="result-section anim-rise">
       <h2><app-icon name="file-text" /> TEXTO GENERADO</h2>
-      <div class="resultado" [class.empty]="!textoGenerado">
-        {{ textoGenerado || 'El texto generado aparecerá aquí...' }}
-      </div>
+      @if (textoGenerado) {
+        <div class="resultado" role="region" aria-label="Texto generado" tabindex="0">
+          {{ textoGenerado }}
+        </div>
+      } @else {
+        <app-estado-vacio
+          class="resultado empty"
+          icono="file-text"
+          titulo="El texto generado aparecerá aquí..."
+        />
+      }
       <button
         type="button"
         class="btn btn-primary full-width"
@@ -244,278 +248,204 @@
 </div>
 
 <!-- Toast -->
-<div
-  class="toast"
-  role="status"
-  aria-live="polite"
-  [class.show]="mostrarToast"
-  [class.toast-aviso]="tipoToast === 'aviso'"
->
-  <app-icon [name]="tipoToast === 'exito' ? 'check-circle' : 'alert'" [size]="18" />
-  <span>{{ toastMessage }}</span>
-</div>
+<app-toast [mensaje]="toastMessage" [visible]="mostrarToast" [tipo]="tipoToast" />
 
 <!-- Modal: ¿Es capacitación? -->
 @if (mostrarModalCapacitacion()) {
-  <div class="modal-overlay">
-    <div
-      class="modal-content modal-capacitacion"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="titulo-modal-capacitacion"
-    >
-      <div class="modal-header modal-header-warning">
-        <span class="modal-icon"><app-icon name="help" /></span>
-        <h2 id="titulo-modal-capacitacion">¿El incidente es de Capacitación?</h2>
-      </div>
-      <div class="modal-body">
-        <p class="modal-question">
-          ¿Este incidente corresponde a un caso de <strong>capacitación de usuario</strong>?
-        </p>
-        <p class="modal-sub">
-          Tu respuesta define el mensaje predeterminado en el campo "Motivo / Causa del error".
-        </p>
-        <div class="modal-actions">
-          <button
-            type="button"
-            class="btn-modal btn-modal-si"
-            (click)="confirmarCapacitacion(true)"
-          >
-            <app-icon name="check-circle" /> Sí, es Capacitación
-          </button>
-          <button
-            type="button"
-            class="btn-modal btn-modal-no"
-            (click)="confirmarCapacitacion(false)"
-          >
-            <app-icon name="x-circle" /> No, es Falla Técnica
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <app-dialogo
+    titulo="¿El incidente es de Capacitación?"
+    icono="help"
+    tono="aviso"
+    ancho="md"
+    [cerrable]="false"
+  >
+    <p class="modal-question">
+      ¿Este incidente corresponde a un caso de <strong>capacitación de usuario</strong>?
+    </p>
+    <p class="modal-sub">
+      Tu respuesta define el mensaje predeterminado en el campo "Motivo / Causa del error".
+    </p>
+    <button pie type="button" class="btn btn-success" (click)="confirmarCapacitacion(true)">
+      <app-icon name="check-circle" /> Sí, es Capacitación
+    </button>
+    <button pie type="button" class="btn btn-danger" (click)="confirmarCapacitacion(false)">
+      <app-icon name="x-circle" /> No, es Falla Técnica
+    </button>
+  </app-dialogo>
 }
 
 <!-- Modal: Azure DevOps -->
 @if (mostrarModalAzureDevops()) {
-  <div class="modal-overlay" (click)="cerrarModalAzureDevops()">
-    <div
-      class="modal-content modal-azure"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="titulo-modal-azure"
-      (click)="$event.stopPropagation()"
-    >
-      <div class="modal-header modal-header-info">
-        <span class="modal-icon"><app-icon name="info" /></span>
-        <h2 id="titulo-modal-azure">Recordatorio Azure DevOps</h2>
-        <button
-          type="button"
-          class="modal-close"
-          aria-label="Cerrar"
-          (click)="cerrarModalAzureDevops()"
-        >
-          <app-icon name="x" />
-        </button>
-      </div>
-      <div class="modal-body">
-        <div class="azure-reminder">
-          <div class="azure-hu-badge">HU — {{ raizalParaAzure() }}</div>
-          <p class="azure-message">
-            Recuerda asociar el incidente a la HU <strong>{{ raizalParaAzure() }}</strong> en
-            <strong>Azure DevOps</strong>.
-          </p>
-          <p class="azure-sub">
-            Si no tienes acceso, apóyate con un compañero o solicita acceso a tu líder.
-          </p>
-        </div>
-        <button type="button" class="btn-modal btn-modal-ok" (click)="cerrarModalAzureDevops()">
-          <app-icon name="check-circle" /> Entendido
-        </button>
-      </div>
+  <app-dialogo
+    titulo="Recordatorio Azure DevOps"
+    icono="info"
+    ancho="md"
+    (cerrar)="cerrarModalAzureDevops()"
+  >
+    <div class="azure-reminder">
+      <div class="azure-hu-badge">HU — {{ raizalParaAzure() }}</div>
+      <p class="azure-message">
+        Recuerda asociar el incidente a la HU <strong>{{ raizalParaAzure() }}</strong> en
+        <strong>Azure DevOps</strong>.
+      </p>
+      <p class="azure-sub">
+        Si no tienes acceso, apóyate con un compañero o solicita acceso a tu líder.
+      </p>
     </div>
-  </div>
+    <button pie type="button" class="btn btn-primary" (click)="cerrarModalAzureDevops()">
+      <app-icon name="check-circle" /> Entendido
+    </button>
+  </app-dialogo>
 }
 
 <!-- Modal: Listado de Raizales -->
 @if (mostrarModalRaizales()) {
-  <div class="modal-overlay" (click)="cerrarModalRaizales()">
-    <div
-      class="modal-content"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="titulo-modal-raizales"
-      (click)="$event.stopPropagation()"
-    >
-      <div class="modal-header modal-header-info">
-        <span class="modal-icon"><app-icon name="clipboard" /></span>
-        <h2 id="titulo-modal-raizales">Listado de HU Raizales</h2>
-        <span class="raizales-contador"
-          >{{ raizalesModal().length }} de {{ raizalesDisponibles().length }}</span
-        >
-        <button
-          type="button"
-          class="modal-close"
-          aria-label="Cerrar"
-          (click)="cerrarModalRaizales()"
-        >
-          <app-icon name="x" />
-        </button>
+  <app-dialogo
+    titulo="Listado de HU Raizales"
+    icono="clipboard"
+    ancho="lg"
+    (cerrar)="cerrarModalRaizales()"
+  >
+    @let orden = ordenModalRaizales();
+    <div class="raizales-barra">
+      <div class="raizales-buscador-wrapper">
+        <app-icon class="raizales-buscador-icono" name="search" [size]="17" />
+        <input
+          type="text"
+          class="raizales-buscador"
+          [value]="filtroModalRaizales()"
+          (input)="filtrarModalRaizales($event)"
+          aria-label="Buscar raizal"
+          placeholder="Buscar por número o descripción..."
+        />
       </div>
-      <div class="modal-body">
-        <div class="raizales-buscador-wrapper">
-          <app-icon class="raizales-buscador-icono" name="search" [size]="17" />
-          <input
-            type="text"
-            class="raizales-buscador"
-            [value]="filtroModalRaizales()"
-            (input)="filtrarModalRaizales($event)"
-            aria-label="Buscar raizal"
-            placeholder="Buscar por número o descripción..."
-          />
-        </div>
-        @if (raizalesModal().length > 0) {
-          <div class="raizales-table-wrapper">
-            <table class="raizales-table">
-              <thead>
-                <tr>
-                  <th
-                    scope="col"
-                    [class.th-activa]="ordenModalRaizales().col === 'numero'"
-                    [attr.aria-sort]="
-                      ordenModalRaizales().col === 'numero'
-                        ? ordenModalRaizales().dir === 1
-                          ? 'ascending'
-                          : 'descending'
-                        : 'none'
-                    "
-                  >
-                    <button
-                      type="button"
-                      class="th-boton"
-                      (click)="ordenarModalRaizalesPor('numero')"
-                    >
-                      Número
-                      @if (ordenModalRaizales().col === 'numero') {
-                        <app-icon
-                          class="th-arrow"
-                          [name]="ordenModalRaizales().dir === 1 ? 'chevron-up' : 'chevron-down'"
-                          [size]="14"
-                        />
-                      }
-                    </button>
-                  </th>
-                  <th
-                    scope="col"
-                    [class.th-activa]="ordenModalRaizales().col === 'tipo'"
-                    class="th-tipo"
-                    [attr.aria-sort]="
-                      ordenModalRaizales().col === 'tipo'
-                        ? ordenModalRaizales().dir === 1
-                          ? 'ascending'
-                          : 'descending'
-                        : 'none'
-                    "
-                  >
-                    <button
-                      type="button"
-                      class="th-boton"
-                      (click)="ordenarModalRaizalesPor('tipo')"
-                    >
-                      Tipo
-                      @if (ordenModalRaizales().col === 'tipo') {
-                        <app-icon
-                          class="th-arrow"
-                          [name]="ordenModalRaizales().dir === 1 ? 'chevron-up' : 'chevron-down'"
-                          [size]="14"
-                        />
-                      }
-                    </button>
-                  </th>
-                  <th
-                    scope="col"
-                    [class.th-activa]="ordenModalRaizales().col === 'descripcion'"
-                    [attr.aria-sort]="
-                      ordenModalRaizales().col === 'descripcion'
-                        ? ordenModalRaizales().dir === 1
-                          ? 'ascending'
-                          : 'descending'
-                        : 'none'
-                    "
-                  >
-                    <button
-                      type="button"
-                      class="th-boton"
-                      (click)="ordenarModalRaizalesPor('descripcion')"
-                    >
-                      Descripción
-                      @if (ordenModalRaizales().col === 'descripcion') {
-                        <app-icon
-                          class="th-arrow"
-                          [name]="ordenModalRaizales().dir === 1 ? 'chevron-up' : 'chevron-down'"
-                          [size]="14"
-                        />
-                      }
-                    </button>
-                  </th>
-                  <th
-                    scope="col"
-                    [class.th-activa]="ordenModalRaizales().col === 'uso'"
-                    class="th-uso"
-                    [attr.aria-sort]="
-                      ordenModalRaizales().col === 'uso'
-                        ? ordenModalRaizales().dir === 1
-                          ? 'ascending'
-                          : 'descending'
-                        : 'none'
-                    "
-                  >
-                    <button type="button" class="th-boton" (click)="ordenarModalRaizalesPor('uso')">
-                      Usos
-                      @if (ordenModalRaizales().col === 'uso') {
-                        <app-icon
-                          class="th-arrow"
-                          [name]="ordenModalRaizales().dir === 1 ? 'chevron-up' : 'chevron-down'"
-                          [size]="14"
-                        />
-                      }
-                    </button>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (raizal of raizalesModal(); track raizal) {
-                  <tr
-                    class="raizal-row"
-                    tabindex="0"
-                    role="button"
-                    [attr.aria-label]="'Seleccionar raizal ' + raizal.numero_historia"
-                    (click)="seleccionarRaizal(raizal); cerrarModalRaizales()"
-                    (keydown.enter)="seleccionarRaizal(raizal); cerrarModalRaizales()"
-                    (keydown.space)="seleccionarRaizal(raizal); cerrarModalRaizales()"
-                  >
-                    <td class="td-numero">{{ raizal.numero_historia }}</td>
-                    <td class="td-tipo">
-                      <span class="raizal-tipo-chip">{{ raizal.tipo }}</span>
-                    </td>
-                    <td class="td-desc">{{ raizal.descripcion }}</td>
-                    <td class="td-uso">{{ raizal.usado_contador || '—' }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-        @if (raizalesModal().length === 0) {
-          @if (sinRaizales()) {
-            <div class="raizales-vacio" role="status">
-              Sin raizales configurados para {{ equipo().nombre }} — se agregarán próximamente.
-            </div>
-          } @else {
-            <div class="raizales-vacio">Sin resultados para tu búsqueda.</div>
-          }
-        }
-      </div>
+      <span class="ui-badge"
+        >{{ raizalesModal().length }} de {{ raizalesDisponibles().length }}</span
+      >
     </div>
-  </div>
+    @if (raizalesModal().length > 0) {
+      <div class="raizales-table-wrapper">
+        <table class="raizales-table">
+          <thead>
+            <tr>
+              <th
+                scope="col"
+                [class.th-activa]="orden.col === 'numero'"
+                [attr.aria-sort]="
+                  orden.col === 'numero' ? (orden.dir === 1 ? 'ascending' : 'descending') : 'none'
+                "
+              >
+                <button type="button" class="th-boton" (click)="ordenarModalRaizalesPor('numero')">
+                  Número
+                  @if (orden.col === 'numero') {
+                    <app-icon
+                      class="th-arrow"
+                      [name]="orden.dir === 1 ? 'chevron-up' : 'chevron-down'"
+                      [size]="14"
+                    />
+                  }
+                </button>
+              </th>
+              <th
+                scope="col"
+                class="th-tipo"
+                [class.th-activa]="orden.col === 'tipo'"
+                [attr.aria-sort]="
+                  orden.col === 'tipo' ? (orden.dir === 1 ? 'ascending' : 'descending') : 'none'
+                "
+              >
+                <button type="button" class="th-boton" (click)="ordenarModalRaizalesPor('tipo')">
+                  Tipo
+                  @if (orden.col === 'tipo') {
+                    <app-icon
+                      class="th-arrow"
+                      [name]="orden.dir === 1 ? 'chevron-up' : 'chevron-down'"
+                      [size]="14"
+                    />
+                  }
+                </button>
+              </th>
+              <th
+                scope="col"
+                [class.th-activa]="orden.col === 'descripcion'"
+                [attr.aria-sort]="
+                  orden.col === 'descripcion'
+                    ? orden.dir === 1
+                      ? 'ascending'
+                      : 'descending'
+                    : 'none'
+                "
+              >
+                <button
+                  type="button"
+                  class="th-boton"
+                  (click)="ordenarModalRaizalesPor('descripcion')"
+                >
+                  Descripción
+                  @if (orden.col === 'descripcion') {
+                    <app-icon
+                      class="th-arrow"
+                      [name]="orden.dir === 1 ? 'chevron-up' : 'chevron-down'"
+                      [size]="14"
+                    />
+                  }
+                </button>
+              </th>
+              <th
+                scope="col"
+                class="th-uso"
+                [class.th-activa]="orden.col === 'uso'"
+                [attr.aria-sort]="
+                  orden.col === 'uso' ? (orden.dir === 1 ? 'ascending' : 'descending') : 'none'
+                "
+              >
+                <button type="button" class="th-boton" (click)="ordenarModalRaizalesPor('uso')">
+                  Usos
+                  @if (orden.col === 'uso') {
+                    <app-icon
+                      class="th-arrow"
+                      [name]="orden.dir === 1 ? 'chevron-up' : 'chevron-down'"
+                      [size]="14"
+                    />
+                  }
+                </button>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (raizal of raizalesModal(); track raizal) {
+              <tr
+                class="raizal-row"
+                tabindex="0"
+                role="button"
+                [attr.aria-label]="'Seleccionar raizal ' + raizal.numero_historia"
+                (click)="seleccionarRaizal(raizal); cerrarModalRaizales()"
+                (keydown.enter)="seleccionarRaizal(raizal); cerrarModalRaizales()"
+                (keydown.space)="seleccionarRaizal(raizal); cerrarModalRaizales()"
+              >
+                <td class="td-numero">{{ raizal.numero_historia }}</td>
+                <td class="td-tipo">
+                  <span class="ui-badge">{{ raizal.tipo }}</span>
+                </td>
+                <td class="td-desc">{{ raizal.descripcion }}</td>
+                <td class="td-uso">{{ raizal.usado_contador || '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @if (raizalesModal().length === 0) {
+      @if (sinRaizales()) {
+        <app-estado-vacio
+          icono="info"
+          [titulo]="'Sin raizales configurados para ' + equipo().nombre"
+          descripcion="Se agregarán próximamente."
+          [anunciar]="true"
+        />
+      } @else {
+        <app-estado-vacio icono="search" titulo="Sin resultados para tu búsqueda." />
+      }
+    }
+  </app-dialogo>
 }

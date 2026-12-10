@@ -15,119 +15,29 @@ $text-muted: var(--text-muted);
 $shadow-sm: var(--shadow-sm);
 $shadow-md: var(--shadow-md);
 $shadow-lg: var(--shadow-lg);
-$transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
 .agrupadores-container {
   max-width: 1300px;
   margin: 0 auto;
-  padding: 24px 20px;
+  padding: var(--space-6) var(--space-5);
   font-family: var(--font-body);
-  animation: fadeIn 0.4s ease;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-// ===== PAGE HEADER ==========================================
-.page-header {
-  text-align: center;
-  margin-bottom: 26px;
-  position: relative;
-  padding-bottom: var(--space-4);
-
-  // Barra de acento decorativa centrada
-  &::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    width: 96px;
-    height: 4px;
-    margin-left: -48px;
-    border-radius: var(--radius-pill);
-    background: var(--vivid-gradient);
-  }
-
-  h1 {
-    font-family: var(--font-heading);
-    font-size: 2rem;
-    font-weight: 800;
-    letter-spacing: -0.035em;
-    background: var(--heading-gradient);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    margin-bottom: 6px;
-
-    @media (max-width: 768px) {
-      font-size: 1.4rem;
-    }
-  }
-
-  .page-subtitle {
-    color: $text-muted;
-    font-size: 0.92rem;
-    margin: 0;
-  }
-}
-
-// ===== CONTROLES GLOBALES ==================================
-.global-controls {
-  display: flex;
-  gap: 10px;
-  justify-content: center;
-  margin-bottom: 24px;
-}
-
-.btn-ctrl {
-  padding: 9px 20px;
-  background: linear-gradient(135deg, $indigo 0%, $indigo-dk 100%);
-  color: var(--on-brand);
-  border: none;
-  border-radius: 8px;
-  font-family: var(--font-body);
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-  @include fx.boton-degradado($indigo, $indigo-dk, var(--on-brand), var(--shadow-brand));
-
-  &.btn-ctrl-secondary {
-    @include fx.boton-degradado(
-      var(--btn-neutral-from),
-      var(--btn-neutral-to),
-      var(--on-btn-neutral)
-    );
-  }
 }
 
 // ===== SECCIONES ==========================================
 .secciones-container {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
   gap: 14px;
+  align-items: start;
 }
 
 .seccion-app {
-  background: $bg-card;
   border-radius: 16px;
-  box-shadow: $shadow-md;
-  border: 1.5px solid $border;
-  position: relative;
+  border-width: 1.5px;
   overflow: hidden;
   transition:
     transform var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease),
     box-shadow var(--dur) var(--ease-out);
   @include fx.entrada(1);
 
@@ -143,16 +53,19 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     pointer-events: none;
   }
 
-  &:hover,
-  &:focus-within {
-    transform: perspective(1100px) translateY(-3px) rotateX(0.4deg);
-    box-shadow: var(--shadow-xl);
+  // Cabecera colapsada: elemento pequeño, sube 2px
+  &:not(:has(.seccion-header-open)):hover {
+    transform: translateY(-2px);
+  }
+
+  // La sección abierta ocupa todo el ancho de la rejilla
+  &:has(.seccion-header-open) {
+    grid-column: 1 / -1;
   }
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
-    &:hover,
-    &:focus-within {
+    &:not(:has(.seccion-header-open)):hover {
       transform: none;
     }
   }
@@ -171,7 +84,11 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   font: inherit;
   cursor: pointer;
   user-select: none;
-  transition: background 0.22s;
+  transition: background var(--dur) var(--ease);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 
   &:focus-visible {
     outline: 3px solid var(--border-focus);
@@ -184,8 +101,9 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   &.seccion-header-open {
-    border-bottom: 2px solid;
-    border-image: linear-gradient(90deg, $indigo, $cyan) 1;
+    border-bottom: 1px solid var(--accent-border);
+    // Barra de marca en el borde izquierdo
+    box-shadow: inset 4px 0 0 var(--brand-solid);
     background: linear-gradient(
       135deg,
       var(--accent-soft-strong) 0%,
@@ -253,28 +171,34 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .seccion-toggle-icon {
-  font-size: 0.82rem;
+  display: inline-flex;
   color: $text-muted;
-  transition: transform 0.28s;
+  transition:
+    transform var(--dur) var(--ease-out),
+    color var(--dur) var(--ease);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.seccion-header-open .seccion-toggle-icon {
+  transform: rotate(180deg);
+  color: var(--brand-text);
 }
 
 // ===== CUERPO =============================================
 .seccion-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
   padding: 18px 22px;
-  animation: slideDown 0.28s ease;
 
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-
-  @keyframes slideDown {
-    from {
-      opacity: 0;
-      transform: translateY(-6px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
+  // Con la lista visible y ancho suficiente: generador | lista de chips
+  @media (min-width: 1200px) {
+    &:has(.lista-agrupadores-section) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
     }
   }
 }
@@ -286,7 +210,6 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: var(--shadow-sm);
   border-radius: 14px;
   padding: 18px 20px;
-  margin-bottom: 14px;
 }
 
 .generator-title {
@@ -353,7 +276,10 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   color: $text-main;
   background: $bg-subtle;
   cursor: pointer;
-  transition: $transition;
+  transition:
+    border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
   appearance: none;
   // Flecha del select con tokens (un data-URI SVG no puede usar var())
   background-image:
@@ -393,7 +319,10 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   font-size: 0.88rem;
   color: $text-main;
   background: $bg-subtle;
-  transition: $transition;
+  transition:
+    border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
 
   &:focus,
   &:focus-visible {
@@ -440,17 +369,11 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .sugerencias-lista {
-  position: absolute;
   top: calc(100% + 4px);
   left: 0;
   right: 0;
-  background: $bg-card;
-  border: 1.5px solid $border;
-  border-radius: 10px;
-  box-shadow: $shadow-lg;
   max-height: 220px;
   overflow-y: auto;
-  z-index: 200;
   list-style: none;
   margin: 0;
   padding: 4px;
@@ -468,7 +391,9 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
   color: $text-main;
   border-radius: 6px;
-  transition: background 0.14s;
+  transition:
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
   margin-bottom: 2px;
 
   &:hover {
@@ -494,7 +419,7 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   padding: 14px 16px;
   margin-bottom: 12px;
   box-shadow: var(--shadow-sm);
-  animation: fadeIn 0.28s ease;
+  animation: ui-fade var(--dur) var(--ease) both;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
@@ -532,18 +457,6 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .btn-copiar {
-  padding: 9px 18px;
-  @include fx.boton-degradado(
-    var(--success-solid),
-    var(--success-solid-hover),
-    var(--on-brand)
-  );
-  border: none;
-  border-radius: 8px;
-  font-family: var(--font-body);
-  font-size: 0.84rem;
-  font-weight: 700;
-  cursor: pointer;
   white-space: nowrap;
 }
 
@@ -558,38 +471,20 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 // ===== VER LISTA ==========================================
 .btn-ver-lista {
   width: 100%;
+  min-height: 0;
   padding: 9px;
-  background: transparent;
-  border: 1.5px dashed var(--accent-border);
-  border-radius: 8px;
-  font-family: var(--font-body);
-  color: var(--brand-text);
+  border-style: dashed;
+  border-width: 1.5px;
   font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: $transition;
-  text-align: center;
-
-  &:hover {
-    background: var(--accent-soft);
-    border-color: $indigo;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--border-focus);
-    outline-offset: 2px;
-    box-shadow: 0 0 0 4px var(--ring-focus);
-  }
 }
 
 // ===== LISTA AGRUPADORES ==================================
 .lista-agrupadores-section {
-  margin-top: 12px;
   padding: 14px 16px;
   background: var(--bg-subtle);
   border-radius: 10px;
   border: 1px solid var(--border);
-  animation: slideDown 0.28s ease;
+  animation: ui-rise var(--dur-slow) var(--ease-out) both;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
@@ -626,15 +521,33 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   font-size: 0.82rem;
   color: $text-main;
   cursor: pointer;
-  transition: $transition;
   user-select: none;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
 
+  // El check ocupa su sitio siempre; solo se revela en hover, foco y selección
   .chip-action {
-    opacity: 0;
+    display: inline-flex;
     font-size: 0.72rem;
     color: var(--success-text);
     font-weight: 700;
-    transition: opacity 0.18s;
+    opacity: 0;
+    transform: translateX(-4px);
+    transition:
+      opacity var(--dur) var(--ease),
+      transform var(--dur) var(--ease-out);
+  }
+
+  &:hover,
+  &:focus-visible,
+  &.agrupador-chip-selected {
+    .chip-action {
+      opacity: 1;
+      transform: translateX(0);
+    }
   }
 
   &:focus-visible {
@@ -643,62 +556,49 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     box-shadow: 0 0 0 4px var(--ring-focus);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-    &:hover {
-      transform: none;
-    }
-  }
-
   &:hover {
     background: var(--accent-soft-strong);
     border-color: $indigo;
     color: var(--brand-text);
     transform: translateY(-1px);
     box-shadow: var(--shadow-sm);
-    .chip-action {
-      opacity: 1;
-    }
   }
 
   &.agrupador-chip-selected {
-    background: linear-gradient(135deg, $indigo 0%, $indigo-dk 100%);
-    border-color: $indigo;
+    background: var(--brand-gradient);
+    border-color: var(--brand-solid);
     color: var(--on-brand);
     box-shadow: var(--shadow-brand);
+    animation: chip-pop var(--dur-slow) var(--ease-spring);
     .chip-action {
-      opacity: 1;
       color: var(--on-brand);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    .chip-action {
+      transition: none;
+      transform: none;
+    }
+    &:hover {
+      transform: none;
+    }
+    &.agrupador-chip-selected {
+      animation: none;
     }
   }
 }
 
-// ===== TOAST ==============================================
-.toast {
-  position: fixed;
-  bottom: 28px;
-  left: 50%;
-  transform: translateX(-50%) translateY(80px);
-  background: linear-gradient(135deg, var(--color-navy-deep) 0%, var(--color-blue-900) 100%);
-  color: var(--on-nav);
-  padding: 13px 24px;
-  border-radius: 12px;
-  font-family: var(--font-body);
-  font-size: 0.88rem;
-  font-weight: 500;
-  z-index: 9999;
-  opacity: 0;
-  visibility: hidden;
-  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: $shadow-lg;
-  max-width: 480px;
-  text-align: center;
-  border: 1px solid var(--nav-border);
-
-  &.show {
-    opacity: 1;
-    visibility: visible;
-    transform: translateX(-50%) translateY(0);
+@keyframes chip-pop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 
@@ -725,24 +625,11 @@ $transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   }
   .btn-copiar {
     width: 100%;
-    text-align: center;
   }
 }
 
-// ===== ESTADO VACÍO (equipos sin catálogo) =====
-.estado-vacio {
+.acciones-globales {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-  padding: 14px 18px;
-  border: 1px dashed var(--border);
-  border-radius: 14px;
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-  font-size: 0.92rem;
-
-  app-icon {
-    flex-shrink: 0;
-  }
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }

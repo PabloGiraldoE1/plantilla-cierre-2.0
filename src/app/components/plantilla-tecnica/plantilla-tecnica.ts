@@ -19,6 +19,10 @@ import {
 import { startWith } from 'rxjs';
 import { Icon, IconName } from '../icon/icon';
 import { ClaudeError, ClaudeService, ImagenAnalisis } from '../../services/claude';
+import { PageHeader } from '../ui/page-header/page-header';
+import { Toast as ToastUi } from '../ui/toast/toast';
+import { EstadoVacio } from '../ui/estado-vacio/estado-vacio';
+import { TooltipDirective } from '../../directives/tooltip';
 import { armarDescripcion, dividirHistoria, plantillaBase } from './texto-historia';
 
 interface ImagenCargada extends ImagenAnalisis {
@@ -61,7 +65,7 @@ function validarTitulo(control: AbstractControl<string>): ValidationErrors | nul
 
 @Component({
   selector: 'app-plantilla-tecnica',
-  imports: [ReactiveFormsModule, Icon],
+  imports: [ReactiveFormsModule, Icon, PageHeader, ToastUi, EstadoVacio, TooltipDirective],
   templateUrl: './plantilla-tecnica.html',
   styleUrl: './plantilla-tecnica.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
