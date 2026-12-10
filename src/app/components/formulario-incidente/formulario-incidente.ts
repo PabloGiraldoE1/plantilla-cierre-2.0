@@ -7,7 +7,7 @@ import {
   signal,
   computed,
   untracked,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import {
@@ -26,6 +26,7 @@ import { Incidente } from '../../models/incidente';
 import { BackendApiService, HURaizal } from '../../services/backend-api';
 import { Icon } from '../icon/icon';
 import { EquipoService } from '../../services/equipo';
+import { ClaudeError, ClaudeService } from '../../services/claude';
 import { PageHeader } from '../ui/page-header/page-header';
 import { Toast } from '../ui/toast/toast';
 import { Dialogo } from '../ui/dialogo/dialogo';
@@ -78,6 +79,9 @@ export class FormularioIncidente implements OnInit, OnDestroy {
   private readonly incidenteCompartido = inject(IncidenteCompartido);
   private readonly backendApi = inject(BackendApiService);
   private readonly equipoService = inject(EquipoService);
+  private readonly claude = inject(ClaudeService);
+  /** true mientras Claude reescribe la descripción, antes de armar el texto final. */
+  readonly generandoTexto = signal<boolean>(false);
 
   readonly equipo = this.equipoService.equipo;
   /** Equipo sin catálogo de raizales: se muestra un aviso, pero se puede escribir manualmente. */
@@ -323,7 +327,7 @@ export class FormularioIncidente implements OnInit, OnDestroy {
   }
 
   // ===== GENERAR TEXTO =========================================
-  generarTexto(): void {
+  async generarTexto(): Promise<void> {
     if (this.formulario.invalid) {
       this.showToast('Por favor completa todos los campos obligatorios');
       this.marcarCamposComoTocados();
@@ -344,7 +348,7 @@ export class FormularioIncidente implements OnInit, OnDestroy {
       ? v.huRaizalOtro?.trim() || 'Sin especificar'
       : this.incidenteService.extraerNumeroRaizal(v.huRaizal);
 
-    const descripcion = (v.descripcionSolucion || '').trim();
+    const descripcion = await this.mejorarDescripcionSiAplica(v.descripcionSolucion);
 
     this.textoGenerado = `* Causa del Error: ${v.causaError}
 * HU Raizal / Mejora: ${raizalTexto}
@@ -354,6 +358,31 @@ export class FormularioIncidente implements OnInit, OnDestroy {
 ${MENSAJE_CIERRE}
 
 * Confirmar Operatividad del Usuario Afectado: ${v.confirmacionUsuario}`.trim();
+  }
+
+  /**
+   * Mejora la redacción con Claude. Si el servicio no está disponible o falla,
+   * devuelve el texto original: nunca bloquea la generación del cierre.
+   */
+  private async mejorarDescripcionSiAplica(
+    descripcionOriginal: string | null | undefined,
+  ): Promise<string> {
+    const original = (descripcionOriginal || '').trim();
+    if (!original || !this.claude.estaConfigurado) return original;
+
+    this.generandoTexto.set(true);
+    try {
+      return await this.claude.mejorarTexto(original);
+    } catch (error) {
+      this.showToast(
+        error instanceof ClaudeError
+          ? error.message
+          : 'No se pudo mejorar el texto; se usó la redacción original.',
+      );
+      return original;
+    } finally {
+      this.generandoTexto.set(false);
+    }
   }
 
   guardarIncidente(): void {

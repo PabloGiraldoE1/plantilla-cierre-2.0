@@ -37,6 +37,7 @@ export interface DatosHistoria {
 }
 
 const TIEMPO_MAXIMO_MS = 90000;
+const TIEMPO_MAXIMO_MEJORAR_MS = 25000;
 
 /**
  * Genera la historia de un Raizal a través de un proxy propio.
@@ -104,6 +105,63 @@ export class ClaudeService {
       }
 
       throw new ClaudeError('No se pudo conectar con el servicio de generación.', 'red');
+    } finally {
+      clearTimeout(temporizador);
+    }
+  }
+
+  /**
+   * Devuelve la descripción de la solución reescrita (ruta `/mejorar` del proxy).
+   * @throws ClaudeError con un mensaje ya listo para mostrar al usuario.
+   */
+  async mejorarTexto(texto: string): Promise<string> {
+    if (!this.isBrowser) {
+      throw new ClaudeError('La mejora de texto solo está disponible en el navegador.', 'red');
+    }
+    if (!this.estaConfigurado) {
+      throw new ClaudeError(
+        'La mejora con IA no está configurada. Revisa src/environments/environment.ts',
+        'sin-configurar',
+      );
+    }
+
+    const original = texto.trim();
+    if (!original) {
+      throw new ClaudeError('Escribe la solución antes de mejorarla.', 'entrada');
+    }
+
+    const url = environment.claudeProxyUrl.replace(/\/$/, '').replace(/\/claude$/, '/mejorar');
+    const controlador = new AbortController();
+    const temporizador = setTimeout(() => controlador.abort(), TIEMPO_MAXIMO_MEJORAR_MS);
+
+    try {
+      const respuesta = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controlador.signal,
+        body: JSON.stringify({ texto: original.slice(0, 4000) }),
+      });
+
+      if (!respuesta.ok) {
+        throw this.traducirEstado(respuesta.status, await this.leerError(respuesta));
+      }
+
+      const cuerpo: unknown = await respuesta.json();
+      const mejorado =
+        typeof cuerpo === 'object' && cuerpo !== null
+          ? (cuerpo as { texto?: unknown }).texto
+          : undefined;
+
+      if (typeof mejorado !== 'string' || !mejorado.trim()) {
+        throw new ClaudeError('El servicio no devolvió texto. Inténtalo de nuevo.', 'respuesta');
+      }
+      return mejorado.trim();
+    } catch (error) {
+      if (error instanceof ClaudeError) throw error;
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        throw new ClaudeError('El servicio tardó demasiado en responder.', 'tiempo');
+      }
+      throw new ClaudeError('No se pudo conectar con el servicio de mejora de texto.', 'red');
     } finally {
       clearTimeout(temporizador);
     }

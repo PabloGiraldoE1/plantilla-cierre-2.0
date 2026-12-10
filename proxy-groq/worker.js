@@ -6,6 +6,7 @@
  *
  * Rutas:
  *   POST /claude  -> Anthropic, Claude Haiku 5.5 (historia de usuario de raizal)
+ *   POST /mejorar -> Anthropic, Claude Haiku 5.5 (reescritura de la solución del incidente)
  *   cualquier otra ruta -> 404
  *
  * Pasos (desde esta carpeta):
@@ -55,6 +56,9 @@ export default {
     const { pathname } = new URL(request.url);
     if (pathname === '/claude') {
       return manejarClaude(request, env, cors);
+    }
+    if (pathname === '/mejorar') {
+      return manejarMejorar(request, env, cors);
     }
     return json({ error: 'Ruta no encontrada' }, 404, cors);
   },
@@ -248,4 +252,90 @@ function json(datos, estado, cors) {
     status: estado,
     headers: { ...cors, 'Content-Type': 'application/json' },
   });
+}
+
+const LARGO_MAXIMO_MEJORAR = 4000;
+
+const INSTRUCCIONES_MEJORAR = [
+  'Eres un editor técnico de una mesa de servicio de seguros.',
+  'Reescribe la descripción de la solución de un incidente para que quede clara,',
+  'profesional y bien redactada, lista para enviarse al usuario final.',
+  '',
+  'Reglas estrictas:',
+  '- No inventes información: no agregues causas, fechas, sistemas ni acciones que no estén en el texto original.',
+  '- Conserva intactos los datos técnicos: códigos, números de HU, nombres de aplicativos, colas, servicios y siglas.',
+  '- Corrige ortografía, tildes, puntuación y gramática.',
+  '- Usa un tono formal e impersonal, en pasado ("se identificó", "se aplicó", "se validó").',
+  '- Escribe en español de Colombia, entre 1 y 2 párrafos, sin viñetas ni encabezados.',
+  '- No agregues saludos, despedidas ni frases de cierre: eso lo añade la plantilla.',
+  '- Si el texto original está vacío o no describe una solución, devuélvelo tal cual.',
+  '',
+  'Responde ÚNICAMENTE con el texto reescrito, sin comillas ni comentarios.',
+].join('\n');
+
+async function manejarMejorar(request, env, cors) {
+  if (!env.ANTHROPIC_API_KEY) {
+    return json({ error: 'La clave de Anthropic no está configurada en el proxy.' }, 500, cors);
+  }
+
+  let cuerpo;
+  try {
+    cuerpo = await request.json();
+  } catch {
+    return json({ error: 'Cuerpo inválido' }, 400, cors);
+  }
+
+  const original = typeof cuerpo?.texto === 'string' ? cuerpo.texto.trim() : '';
+  if (!original) {
+    return json({ error: 'Escribe la solución antes de mejorarla.' }, 400, cors);
+  }
+  if (original.length > LARGO_MAXIMO_MEJORAR) {
+    return json({ error: `El texto supera los ${LARGO_MAXIMO_MEJORAR} caracteres.` }, 400, cors);
+  }
+
+  try {
+    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+    const response = await client.messages.create({
+      model: MODELO_CLAUDE,
+      max_tokens: 1500,
+      system: INSTRUCCIONES_MEJORAR,
+      messages: [{ role: 'user', content: original }],
+    });
+
+    if (response.stop_reason === 'refusal') {
+      return json({ error: 'El modelo no pudo atender esta solicitud.' }, 422, cors);
+    }
+
+    const resultado = response.content
+      .filter((b) => b.type === 'text')
+      .map((b) => b.text)
+      .join('')
+      .trim();
+
+    if (!resultado) {
+      return json({ error: 'El servicio de IA devolvió una respuesta vacía.' }, 502, cors);
+    }
+    return json({ texto: resultado }, 200, cors);
+  } catch (error) {
+    if (error instanceof Anthropic.AuthenticationError) {
+      return json(
+        { error: 'La clave de Anthropic configurada en el proxy fue rechazada.' },
+        401,
+        cors,
+      );
+    }
+    if (error instanceof Anthropic.RateLimitError) {
+      return json(
+        { error: 'Se alcanzó el límite de uso de la IA. Intenta de nuevo en un momento.' },
+        429,
+        cors,
+      );
+    }
+    if (error instanceof Anthropic.APIError) {
+      console.error('Anthropic APIError en /mejorar:', error.status, error.message);
+      return json({ error: 'El servicio de IA no está disponible en este momento.' }, 502, cors);
+    }
+    console.error('Error inesperado en /mejorar:', error);
+    return json({ error: 'Ocurrió un error inesperado al mejorar el texto.' }, 502, cors);
+  }
 }

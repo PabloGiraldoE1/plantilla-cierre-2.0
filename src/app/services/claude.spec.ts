@@ -96,4 +96,36 @@ describe('ClaudeService', () => {
     expect(error).toBeInstanceOf(ClaudeError);
     expect(error).toMatchObject({ codigo: 'tiempo' });
   });
+
+  describe('mejorarTexto', () => {
+    it('llama a /mejorar y devuelve el texto reescrito', async () => {
+      let urlLlamada = '';
+      let cuerpoEnviado = '';
+      globalThis.fetch = ((url: string, opciones: RequestInit) => {
+        urlLlamada = url;
+        cuerpoEnviado = opciones.body as string;
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve({ texto: ' Se reinició el pod. ' }),
+        });
+      }) as unknown as typeof fetch;
+
+      const texto = await servicio.mejorarTexto('  se reinicio el pod ');
+      expect(texto).toBe('Se reinició el pod.');
+      expect(urlLlamada).toBe('https://proxy.ejemplo.dev/mejorar');
+      expect(JSON.parse(cuerpoEnviado)).toEqual({ texto: 'se reinicio el pod' });
+    });
+
+    it('falla con código entrada si el texto está vacío', async () => {
+      const error = await servicio.mejorarTexto('   ').catch((e: unknown) => e);
+      expect(error).toMatchObject({ codigo: 'entrada' });
+    });
+
+    it('traduce el error del proxy', async () => {
+      responder({ error: 'Se alcanzó el límite de uso de la IA.' }, false, 429);
+      const error = await servicio.mejorarTexto('texto').catch((e: unknown) => e);
+      expect(error).toMatchObject({ codigo: 'limite' });
+    });
+  });
 });
