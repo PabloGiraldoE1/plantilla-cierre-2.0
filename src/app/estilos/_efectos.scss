@@ -6,14 +6,17 @@
 // ===================================================
 
 // Tarjeta con profundidad: sombra en capas, borde superior en degradado
-// (decorativo, sin texto encima) y elevación 3D solo en hover / focus-within.
-@mixin tarjeta-3d($radio: var(--radius-lg)) {
+// (decorativo, sin texto encima). Por defecto el hover/focus-within solo cambia
+// borde y sombra; con $elevar: true añade la elevación 3D (transform).
+@mixin tarjeta-3d($radio: var(--radius-lg), $elevar: false) {
   position: relative;
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: $radio;
   box-shadow: var(--shadow-md);
-  transform: perspective(1100px) translateZ(0);
+  @if $elevar {
+    transform: perspective(1100px) translateZ(0);
+  }
   transition:
     transform var(--dur) var(--ease-out),
     box-shadow var(--dur) var(--ease-out),
@@ -34,8 +37,12 @@
 
   &:hover,
   &:focus-within {
-    transform: perspective(1100px) translateY(-4px) rotateX(0.6deg);
-    box-shadow: var(--shadow-xl);
+    @if $elevar {
+      transform: perspective(1100px) translateY(-4px) rotateX(0.6deg);
+      box-shadow: var(--shadow-xl);
+    } @else {
+      box-shadow: var(--shadow-lg);
+    }
     border-color: var(--accent-border);
   }
 

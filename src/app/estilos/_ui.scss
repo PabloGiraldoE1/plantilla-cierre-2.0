@@ -1,0 +1,341 @@
+// ===================================================
+// PRIMITIVAS UI GLOBALES (rediseño empresarial)
+// Clases reutilizables: botones, tarjeta, campo, dropdown, badge, toolbar
+// y utilidades de animación. Solo tokens de src/styles.scss.
+// Los componentes con estilos locales (ViewEncapsulation) no se ven afectados.
+// ===================================================
+@use 'efectos' as fx;
+
+// ---------- Botones ----------
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  overflow: hidden;
+  color: var(--on-brand);
+  background: var(--brand-gradient);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur) var(--ease),
+    background var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    filter var(--dur) var(--ease);
+
+  // Brillo suave en hover
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, var(--nav-glass-hover), transparent 60%);
+    opacity: 0;
+    transition: opacity var(--dur) var(--ease);
+    pointer-events: none;
+  }
+
+  &:hover:not(:disabled):not([aria-disabled='true']) {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-brand);
+    &::after {
+      opacity: 1;
+    }
+  }
+
+  &:active:not(:disabled):not([aria-disabled='true']) {
+    transform: scale(0.98);
+    box-shadow: var(--shadow-xs);
+    transition-duration: var(--dur-instant);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+    filter: grayscale(0.35);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover:not(:disabled):not([aria-disabled='true']),
+    &:active:not(:disabled):not([aria-disabled='true']) {
+      transform: none;
+    }
+  }
+}
+
+.btn-primary {
+  background: var(--brand-gradient);
+  color: var(--on-brand);
+}
+
+.btn-success {
+  background: linear-gradient(135deg, var(--success-solid) 0%, var(--success-solid-hover) 100%);
+  color: var(--on-brand);
+}
+
+.btn-secondary {
+  background: linear-gradient(135deg, var(--btn-neutral-from) 0%, var(--btn-neutral-to) 100%);
+  color: var(--on-btn-neutral);
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, var(--color-rose-dark) 0%, var(--color-rose-deep) 100%);
+  color: var(--on-brand);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--brand-text);
+  border-color: var(--border-strong);
+  box-shadow: none;
+
+  &::after {
+    background: var(--accent-soft);
+  }
+
+  &:hover:not(:disabled):not([aria-disabled='true']) {
+    box-shadow: none;
+    border-color: var(--accent-border);
+  }
+}
+
+.btn-icon {
+  min-height: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  flex: none;
+}
+
+.full-width {
+  width: 100%;
+}
+
+// ---------- Tarjeta ----------
+.ui-card {
+  position: relative;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  transition:
+    border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease-out);
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--accent-border);
+    box-shadow: var(--shadow-lg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+// ---------- Campo de formulario ----------
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+
+  label {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-strong);
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    color: var(--text-primary);
+    background: var(--bg-surface);
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      box-shadow var(--dur-fast) var(--ease),
+      background var(--dur-fast) var(--ease);
+
+    &:hover:not(:disabled) {
+      border-color: var(--text-muted);
+    }
+
+    @include fx.foco-campo;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      background: var(--bg-muted);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  .error {
+    font-size: var(--text-sm);
+    color: var(--danger-text);
+  }
+
+  .hint {
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+  }
+
+  .contador {
+    align-self: flex-end;
+    font-size: var(--text-xs);
+    color: var(--text-secondary);
+  }
+}
+
+// ---------- Dropdown ----------
+@keyframes ui-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ui-dropdown {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  min-width: 100%;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  transform-origin: top center;
+  animation: ui-dropdown-in var(--dur-fast) var(--ease-out) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+// ---------- Badge ----------
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--brand-text);
+  background: var(--accent-soft-strong);
+  border: 1px solid var(--accent-border);
+}
+
+// ---------- Toolbar ----------
+.ui-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+// ---------- Utilidades de animación ----------
+@keyframes ui-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ui-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ui-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ui-leave {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.anim-rise {
+  animation: ui-rise var(--dur-slow) var(--ease-out) both;
+}
+
+.anim-fade {
+  animation: ui-fade var(--dur) var(--ease) both;
+}
+
+.anim-pop {
+  animation: ui-pop var(--dur) var(--ease-spring) both;
+}
+
+.anim-leave {
+  animation: ui-leave var(--dur-fast) var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise,
+  .anim-fade,
+  .anim-pop,
+  .anim-leave {
+    animation: none;
+  }
+}
