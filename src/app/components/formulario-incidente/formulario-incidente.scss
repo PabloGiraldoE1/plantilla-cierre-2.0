@@ -450,13 +450,15 @@
 
 .raizales-table-wrapper {
   max-height: 55vh;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
 }
 
 .raizales-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-family: var(--font-body);
 
@@ -481,9 +483,14 @@
     &.th-activa {
       color: var(--brand-text);
     }
-    &.th-tipo,
+    &:nth-child(1) {
+      width: 120px;
+    }
+    &.th-tipo {
+      width: 108px;
+    }
     &.th-uso {
-      width: 110px;
+      width: 84px;
     }
   }
 

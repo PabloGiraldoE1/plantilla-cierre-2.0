@@ -51,6 +51,8 @@ let contador = 0;
   `,
   styles: `
     .dialogo {
+      /* El reset global pone margin:0 y anula el margin:auto del UA que centra el <dialog> */
+      margin: auto;
       padding: 0;
       border: 1px solid var(--border);
       border-radius: var(--radius-lg, 16px);
