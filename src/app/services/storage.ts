@@ -1,6 +1,6 @@
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { Incidente } from '../models/incidente';
+import { Incidente, normalizarNombre } from '../models/incidente';
 import { EQUIPOS } from '../models/equipo';
 import { EquipoService } from './equipo';
 
@@ -56,6 +56,7 @@ export class Storage {
     const historial = this.obtenerHistorial();
     incidente.id = this.generarId();
     incidente.fecha = new Date();
+    this.aplicarNombre(incidente, incidente.nombre);
     historial.push(incidente);
     return this.escribirHistorial(historial);
   }
@@ -66,19 +67,39 @@ export class Storage {
     return leerListaSegura<Incidente>(this.STORAGE_KEY);
   }
 
+  /**
+   * Cambia solo el nombre de un registro ('' lo quita); id y fecha no se tocan.
+   * Devuelve false si el registro no existe o no se pudo persistir.
+   */
+  renombrarIncidente(id: string, nombre: string): boolean {
+    if (!this.isBrowser) return false;
+
+    const historial = this.obtenerHistorial();
+    const incidente = historial.find((inc) => inc.id === id);
+    if (!incidente) return false;
+    this.aplicarNombre(incidente, nombre);
+    return this.escribirHistorial(historial);
+  }
+
   // Eliminar un incidente por ID
-  eliminarIncidente(id: string): void {
-    if (!this.isBrowser) return;
+  eliminarIncidente(id: string): boolean {
+    if (!this.isBrowser) return false;
 
     const historial = this.obtenerHistorial().filter((inc) => inc.id !== id);
-    this.escribirHistorial(historial);
+    return this.escribirHistorial(historial);
   }
 
   // Limpiar todo el historial
-  limpiarHistorial(): void {
-    if (!this.isBrowser) return;
+  limpiarHistorial(): boolean {
+    if (!this.isBrowser) return false;
 
-    localStorage.removeItem(this.STORAGE_KEY);
+    try {
+      localStorage.removeItem(this.STORAGE_KEY);
+      return true;
+    } catch (error) {
+      console.error('No se pudo limpiar el historial:', error);
+      return false;
+    }
   }
 
   /**
@@ -116,6 +137,13 @@ export class Storage {
       console.error('No se pudo guardar el historial:', error);
       return false;
     }
+  }
+
+  /** Asigna el nombre normalizado; si queda vacío no se guarda el campo. */
+  private aplicarNombre(incidente: Incidente, nombre: string | undefined): void {
+    const limpio = normalizarNombre(nombre);
+    if (limpio) incidente.nombre = limpio;
+    else delete incidente.nombre;
   }
 
   // Generar ID único

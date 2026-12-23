@@ -1,20 +1,24 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
   OnDestroy,
   OnInit,
+  afterNextRender,
   computed,
   effect,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Storage } from '../../services/storage';
 import { IncidenteCompartido } from '../../services/incidente-compartido';
-import { Incidente } from '../../models/incidente';
+import { Incidente, LONGITUD_MAXIMA_NOMBRE } from '../../models/incidente';
 import { construirPlantilla } from '../../services/plantilla-cierre';
 import { Icon } from '../icon/icon';
 import { EquipoService } from '../../services/equipo';
@@ -22,6 +26,11 @@ import { PageHeader } from '../ui/page-header/page-header';
 import { Toast, TipoToast } from '../ui/toast/toast';
 import { EstadoVacio } from '../ui/estado-vacio/estado-vacio';
 import { TooltipDirective } from '../../directives/tooltip';
+
+/** Minúsculas y sin tildes, para comparar en la búsqueda. */
+function normalizarBusqueda(texto: string): string {
+  return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
 
 @Component({
   selector: 'app-historial-incidentes',
@@ -35,6 +44,8 @@ export class HistorialIncidentes implements OnInit, OnDestroy {
   private readonly incidenteCompartido = inject(IncidenteCompartido);
   private readonly router = inject(Router);
   private readonly equipoService = inject(EquipoService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   readonly equipo = this.equipoService.equipo;
   /** Equipos con interfaz unificada: sin Causa del Error / HU Raizal / Causa Raíz, con agrupador. */
@@ -42,11 +53,15 @@ export class HistorialIncidentes implements OnInit, OnDestroy {
   readonly historial = signal<Incidente[]>([]);
   readonly filteredHistorial = signal<Incidente[]>([]);
   searchTerm: string = '';
+  readonly longitudMaximaNombre = LONGITUD_MAXIMA_NOMBRE;
+  /** Id del registro cuyo nombre se está editando (null: ninguno). */
+  readonly editandoId = signal<string | null>(null);
+  nombreEnEdicion: string = '';
+  private readonly inputNombre = viewChild<ElementRef<HTMLInputElement>>('inputNombre');
   toastMessage: string = '';
   tipoToast: TipoToast = 'exito';
   mostrarToast: boolean = false;
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
-  private recuperarTimer: ReturnType<typeof setTimeout> | undefined;
 
   private equipoPrevio = this.equipoService.equipoId();
 
@@ -61,6 +76,8 @@ export class HistorialIncidentes implements OnInit, OnDestroy {
         this.buscar();
       });
     });
+    // Al abrir la edición, el foco pasa al campo con el texto seleccionado.
+    effect(() => this.inputNombre()?.nativeElement.select());
   }
 
   ngOnInit(): void {
@@ -69,49 +86,94 @@ export class HistorialIncidentes implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearTimeout(this.toastTimer);
-    clearTimeout(this.recuperarTimer);
   }
 
   cargarHistorial(): void {
-    this.historial.set(this.storageService.obtenerHistorial());
+    // El almacenamiento añade al final: se muestra del más reciente al más antiguo.
+    this.historial.set(this.storageService.obtenerHistorial().reverse());
     this.filteredHistorial.set([...this.historial()]);
   }
 
   buscar(): void {
-    if (!this.searchTerm) {
+    // La fila en edición puede quedar fuera del resultado: la edición se descarta.
+    this.editandoId.set(null);
+    const term = normalizarBusqueda(this.searchTerm.trim());
+    if (!term) {
       this.filteredHistorial.set([...this.historial()]);
       return;
     }
-    const term = this.searchTerm.toLowerCase();
     this.filteredHistorial.set(
-      this.historial().filter(
-      (inc) =>
-        inc.agrupador?.toLowerCase().includes(term) ||
-        inc.causaError?.toLowerCase().includes(term) ||
-        inc.huRaizal?.toLowerCase().includes(term) ||
-        inc.huRaizalOtro?.toLowerCase().includes(term) ||
-        inc.causaRaiz?.toLowerCase().includes(term) ||
-        inc.descripcionSolucion?.toLowerCase().includes(term),
+      this.historial().filter((inc) =>
+        this.textosBuscables(inc).some((texto) => normalizarBusqueda(texto).includes(term)),
       ),
+    );
+  }
+
+  /** Solo lo que la tabla del equipo activo muestra (más el nombre), para evitar coincidencias invisibles. */
+  private textosBuscables(inc: Incidente): string[] {
+    const propios = this.interfazSimple()
+      ? [inc.agrupador, inc.descripcionSolucion]
+      : [inc.causaError, inc.huRaizal, inc.huRaizalOtro, inc.causaRaiz, inc.descripcionSolucion];
+    return [inc.nombre, this.formatearFecha(inc.fecha), ...propios].filter(
+      (texto): texto is string => !!texto,
+    );
+  }
+
+  iniciarRenombrado(incidente: Incidente): void {
+    if (!incidente.id) return;
+    this.nombreEnEdicion = incidente.nombre ?? '';
+    this.editandoId.set(incidente.id);
+  }
+
+  cancelarRenombrado(): void {
+    const id = this.editandoId();
+    this.editandoId.set(null);
+    this.enfocarBotonRenombrar(id);
+  }
+
+  guardarNombre(event?: Event): void {
+    event?.preventDefault();
+    const id = this.editandoId();
+    if (!id) return;
+    if (!this.storageService.renombrarIncidente(id, this.nombreEnEdicion)) {
+      // La edición sigue abierta para no perder lo escrito.
+      this.showToast('No se pudo renombrar. Revisa el almacenamiento del navegador.', 'error');
+      return;
+    }
+    this.cargarHistorial();
+    this.buscar();
+    this.enfocarBotonRenombrar(id);
+    this.showToast('Nombre actualizado');
+  }
+
+  private enfocarBotonRenombrar(id: string | null): void {
+    afterNextRender(
+      () =>
+        this.host.nativeElement
+          .querySelector<HTMLButtonElement>(`[data-renombrar="${id}"]`)
+          ?.focus(),
+      { injector: this.injector },
     );
   }
 
   eliminarIncidente(id: string | undefined): void {
     if (!id) return;
     if (confirm('¿Estás seguro de eliminar este incidente?')) {
-      this.storageService.eliminarIncidente(id);
+      const eliminado = this.storageService.eliminarIncidente(id);
       this.cargarHistorial();
       this.buscar();
-      this.showToast('Incidente eliminado');
+      if (eliminado) this.showToast('Incidente eliminado');
+      else this.showToast('No se pudo eliminar. Revisa el almacenamiento del navegador.', 'error');
     }
   }
 
   limpiarHistorial(): void {
     if (confirm('¿Estás seguro de eliminar TODO el historial? Esta acción no se puede deshacer.')) {
-      this.storageService.limpiarHistorial();
+      const limpiado = this.storageService.limpiarHistorial();
       this.cargarHistorial();
       this.buscar();
-      this.showToast('Historial limpiado');
+      if (limpiado) this.showToast('Historial limpiado');
+      else this.showToast('No se pudo limpiar. Revisa el almacenamiento del navegador.', 'error');
     }
   }
 
@@ -157,11 +219,8 @@ export class HistorialIncidentes implements OnInit, OnDestroy {
 
   recuperarIncidente(incidente: Incidente): void {
     this.incidenteCompartido.setIncidente(incidente);
+    // La confirmación la muestra el formulario: este componente se destruye al navegar.
     this.router.navigate(['/formulario']);
-    clearTimeout(this.recuperarTimer);
-    this.recuperarTimer = setTimeout(() => {
-      this.showToast('Incidente recuperado en el formulario');
-    }, 300);
   }
 
   showToast(message: string, tipo: TipoToast = 'exito'): void {

@@ -116,6 +116,10 @@
   color: var(--text-secondary);
 }
 
+.campo-nombre {
+  margin-bottom: var(--space-5);
+}
+
 // ===== BARRA DE BOTONES (fija al pie de la tarjeta) ======
 .button-group {
   position: sticky;

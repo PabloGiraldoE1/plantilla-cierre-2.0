@@ -28,8 +28,8 @@
         (input)="buscar()"
         [placeholder]="
           interfazSimple()
-            ? 'Buscar por agrupador, descripción...'
-            : 'Buscar por causa, HU Raizal, motivo, descripción...'
+            ? 'Buscar por nombre, agrupador, descripción, fecha...'
+            : 'Buscar por nombre, causa, HU Raizal, descripción, fecha...'
         "
         aria-label="Buscar en el historial"
         class="search-input"
@@ -65,6 +65,7 @@
         <thead>
           <tr>
             <th scope="col">Fecha</th>
+            <th scope="col">Nombre</th>
             @if (interfazSimple()) {
               <th scope="col">Agrupador</th>
               <th scope="col">Descripción</th>
@@ -82,6 +83,48 @@
             <tr class="historial-row">
               <td class="td-fecha">
                 <span class="fecha-text">{{ formatearFecha(incidente.fecha) }}</span>
+              </td>
+              <td class="td-nombre">
+                @if (incidente.id && editandoId() === incidente.id) {
+                  <div class="nombre-edicion">
+                    <input
+                      #inputNombre
+                      type="text"
+                      class="nombre-input"
+                      [(ngModel)]="nombreEnEdicion"
+                      (keydown.enter)="guardarNombre($event)"
+                      (keydown.escape)="cancelarRenombrado()"
+                      [attr.maxlength]="longitudMaximaNombre"
+                      aria-label="Nombre del registro (Enter guarda, Escape cancela)"
+                      placeholder="Sin nombre"
+                      autocomplete="off"
+                    />
+                    <button
+                      type="button"
+                      class="action-btn action-copy nombre-guardar"
+                      (click)="guardarNombre()"
+                      aria-label="Guardar nombre"
+                      appTooltip="Guardar (Enter)"
+                    >
+                      <app-icon name="check" />
+                    </button>
+                    <button
+                      type="button"
+                      class="action-btn action-delete nombre-cancelar"
+                      (click)="cancelarRenombrado()"
+                      aria-label="Cancelar renombrado"
+                      appTooltip="Cancelar (Escape)"
+                    >
+                      <app-icon name="x" />
+                    </button>
+                  </div>
+                } @else if (incidente.nombre) {
+                  <span class="nombre-text" [appTooltip]="incidente.nombre">{{
+                    incidente.nombre
+                  }}</span>
+                } @else {
+                  <span class="nombre-vacio">Sin nombre</span>
+                }
               </td>
               @if (interfazSimple()) {
                 <td class="td-causa td-agrupador">
@@ -142,6 +185,16 @@
                 </span>
               </td>
               <td class="td-actions">
+                <button
+                  type="button"
+                  class="action-btn action-rename"
+                  (click)="iniciarRenombrado(incidente)"
+                  [attr.data-renombrar]="incidente.id"
+                  aria-label="Renombrar registro"
+                  appTooltip="Renombrar"
+                >
+                  <app-icon name="pencil" />
+                </button>
                 <button
                   class="action-btn action-copy"
                   (click)="copiarIncidente(incidente)"

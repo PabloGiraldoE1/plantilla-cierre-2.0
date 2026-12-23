@@ -17,7 +17,7 @@
 - 📝 **Plantilla de Cierre** – formulario con validaciones (Reactive Forms) que genera el texto de cierre listo para copiar.
 - 👥 **Selector de equipo** – Plataforma Suscripcion, Canales Masivos y Canal Digital Venta; cada equipo tiene su propio historial y raizales propias.
 - 🧩 **Raizales** – formulario técnico que genera la historia INVEST/Gherkin con Claude (Haiku 5.5) y la divide en **Descripción** y **Criterios de Aceptación**, cada una con su botón de copiar.
-- 📚 **Historial** – guarda cierres y muestra el total de registros, con búsqueda y filtro por aplicativo.
+- 📚 **Historial** – guarda cierres con un nombre opcional (editable desde la tabla) y muestra el total de registros; busca por nombre, fecha y campos visibles sin distinguir mayúsculas ni tildes.
 - 🗂️ **Agrupadores** – catálogo por categoría y generador de *External Ticket*.
 - 🔎 **Autocompletado** – sugerencias de Raizales y agrupadores mientras escribes.
 - 🌗 **Tema claro / oscuro / sistema** – la preferencia se guarda en el navegador.

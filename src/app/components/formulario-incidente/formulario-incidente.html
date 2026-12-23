@@ -146,6 +146,22 @@
           </div>
         </fieldset>
 
+        <div class="form-group ui-field campo-nombre">
+          <label for="nombre">Nombre del registro (opcional)</label>
+          <input
+            type="text"
+            id="nombre"
+            formControlName="nombre"
+            [attr.maxlength]="longitudMaximaNombre"
+            placeholder="Para encontrarlo luego en el historial"
+            aria-describedby="ayuda-nombre"
+          />
+          <span class="field-hint" id="ayuda-nombre">
+            <app-icon name="tag" />
+            Solo se guarda en el historial; no aparece en el texto generado.
+          </span>
+        </div>
+
         <div class="button-group">
           <button
             type="button"
@@ -397,6 +413,22 @@
             </select>
           </div>
         </fieldset>
+
+        <div class="form-group ui-field campo-nombre">
+          <label for="nombre">Nombre del registro (opcional)</label>
+          <input
+            type="text"
+            id="nombre"
+            formControlName="nombre"
+            [attr.maxlength]="longitudMaximaNombre"
+            placeholder="Para encontrarlo luego en el historial"
+            aria-describedby="ayuda-nombre"
+          />
+          <span class="field-hint" id="ayuda-nombre">
+            <app-icon name="tag" />
+            Solo se guarda en el historial; no aparece en el texto generado.
+          </span>
+        </div>
 
         <!-- Botones (barra fija al pie de la tarjeta) -->
         <div class="button-group">

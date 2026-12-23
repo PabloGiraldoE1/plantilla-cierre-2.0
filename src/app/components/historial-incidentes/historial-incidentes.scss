@@ -292,6 +292,47 @@ $shadow-md: var(--shadow-md);
   }
 }
 
+.td-nombre {
+  max-width: 260px;
+
+  .nombre-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+    color: $text-main;
+  }
+
+  .nombre-vacio {
+    color: $text-muted;
+    font-style: italic;
+  }
+
+  .nombre-edicion {
+    display: flex;
+    align-items: center;
+  }
+
+  .nombre-input {
+    width: 100%;
+    min-width: 140px;
+    margin-right: 4px;
+    padding: 6px 10px;
+    font-family: var(--font-body);
+    font-size: 0.86rem;
+    color: $text-main;
+    background: $bg-card;
+    border: 1.5px solid var(--border-focus);
+    border-radius: 8px;
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+  }
+}
+
 .td-causa,
 .td-descripcion {
   max-width: 240px;
@@ -433,7 +474,8 @@ $shadow-md: var(--shadow-md);
     }
   }
 
-  &.action-copy:hover {
+  &.action-copy:hover,
+  &.action-rename:hover {
     background: var(--accent-soft-strong);
     border-color: var(--color-indigo);
     color: var(--brand-text);
@@ -455,7 +497,7 @@ $shadow-md: var(--shadow-md);
 // ===== RESPONSIVE =========================================
 @media (max-width: 1024px) {
   .historial-table {
-    min-width: 680px;
+    min-width: 820px;
   }
 }
 

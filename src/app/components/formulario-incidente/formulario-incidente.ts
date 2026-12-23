@@ -22,7 +22,7 @@ import { takeUntil } from 'rxjs/operators';
 import { IncidenteService } from '../../services/incidente';
 import { Storage } from '../../services/storage';
 import { IncidenteCompartido } from '../../services/incidente-compartido';
-import { Incidente } from '../../models/incidente';
+import { Incidente, LONGITUD_MAXIMA_NOMBRE } from '../../models/incidente';
 import { AgrupadorItem } from '../../models/equipo';
 import { BackendApiService, HURaizal } from '../../services/backend-api';
 import { Icon } from '../icon/icon';
@@ -66,6 +66,7 @@ export class FormularioIncidente implements OnInit, OnDestroy {
   mostrarToast: boolean = false;
   /** Define el icono y el color del toast. */
   tipoToast: TipoToast = 'exito';
+  readonly longitudMaximaNombre = LONGITUD_MAXIMA_NOMBRE;
   private temporizadorToast: ReturnType<typeof setTimeout> | undefined;
 
   // Signals HU Raizales
@@ -323,6 +324,9 @@ export class FormularioIncidente implements OnInit, OnDestroy {
         this.raizalSeleccionada.set(this.incidenteService.extraerNumeroRaizal(incidente.huRaizal));
       }
       this.incidenteCompartido.limpiarIncidente();
+      // La suscripción a cambios aún no existe: se fija el borrador para no perder lo recuperado.
+      this.incidenteCompartido.setBorrador(this.formulario.value);
+      this.showToast('Incidente recuperado en el formulario', 'exito');
     }
   }
 
@@ -335,6 +339,7 @@ export class FormularioIncidente implements OnInit, OnDestroy {
       descripcionSolucion: ['', Validators.required],
       confirmacionUsuario: ['Si', Validators.required],
       agrupador: [''],
+      nombre: [''],
     });
   }
 
@@ -524,6 +529,7 @@ export class FormularioIncidente implements OnInit, OnDestroy {
         descripcionSolucion: '',
         confirmacionUsuario: 'Si',
         agrupador: '',
+        nombre: '',
       },
       { emitEvent },
     );
