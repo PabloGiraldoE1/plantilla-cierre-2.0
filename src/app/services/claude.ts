@@ -14,7 +14,8 @@ export class ClaudeError extends Error {
       | 'tiempo'
       | 'respuesta'
       | 'rechazo'
-      | 'entrada',
+      | 'entrada'
+      | 'truncado',
   ) {
     super(message);
     this.name = 'ClaudeError';
@@ -37,7 +38,9 @@ export interface DatosHistoria {
 }
 
 const TIEMPO_MAXIMO_MS = 90000;
-const TIEMPO_MAXIMO_MEJORAR_MS = 25000;
+/** Cubre el reintento del proxy cuando la respuesta sale cortada. */
+const TIEMPO_MAXIMO_MEJORAR_MS = 45000;
+const LARGO_MAXIMO_MEJORAR = 4000;
 
 /**
  * Genera la historia de un Raizal a través de un proxy propio.
@@ -130,6 +133,13 @@ export class ClaudeService {
       throw new ClaudeError('Escribe la solución antes de mejorarla.', 'entrada');
     }
 
+    if (original.length > LARGO_MAXIMO_MEJORAR) {
+      throw new ClaudeError(
+        `La solución supera los ${LARGO_MAXIMO_MEJORAR} caracteres; acórtala para mejorarla con IA.`,
+        'entrada',
+      );
+    }
+
     const url = environment.claudeProxyUrl.replace(/\/$/, '').replace(/\/claude$/, '/mejorar');
     const controlador = new AbortController();
     const temporizador = setTimeout(() => controlador.abort(), TIEMPO_MAXIMO_MEJORAR_MS);
@@ -139,11 +149,23 @@ export class ClaudeService {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controlador.signal,
-        body: JSON.stringify({ texto: original.slice(0, 4000) }),
+        body: JSON.stringify({ texto: original }),
       });
 
       if (!respuesta.ok) {
-        throw this.traducirEstado(respuesta.status, await this.leerError(respuesta));
+        const cuerpoError: unknown = await respuesta.json().catch(() => null);
+        const datosError =
+          typeof cuerpoError === 'object' && cuerpoError !== null
+            ? (cuerpoError as { codigo?: unknown; error?: unknown })
+            : {};
+        if (datosError.codigo === 'truncado') {
+          throw new ClaudeError(
+            'La IA no pudo completar el texto. Se conservó tu texto original; inténtalo de nuevo.',
+            'truncado',
+          );
+        }
+        const mensaje = typeof datosError.error === 'string' ? datosError.error.trim() : '';
+        throw this.traducirEstado(respuesta.status, mensaje);
       }
 
       const cuerpo: unknown = await respuesta.json();

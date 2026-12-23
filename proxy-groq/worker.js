@@ -273,6 +273,17 @@ const INSTRUCCIONES_MEJORAR = [
   'Responde ÚNICAMENTE con el texto reescrito, sin comillas ni comentarios.',
 ].join('\n');
 
+const MAX_TOKENS_MEJORAR = 4096;
+
+/** Heurística anti-truncamiento: largo razonable y cierre de frase. */
+function pareceCompleto(resultado, original) {
+  if (!resultado) return true; // lo vacío se trata aparte
+  // Si la entrada es sustancial, una salida muy corta indica corte.
+  if (original.length >= 200 && resultado.length < original.length * 0.3) return false;
+  // Debe terminar en signo de cierre (permitiendo comillas/paréntesis finales).
+  return /[.!?…:;)"'»\]]$/.test(resultado) || original.length < 40;
+}
+
 async function manejarMejorar(request, env, cors) {
   if (!env.ANTHROPIC_API_KEY) {
     return json({ error: 'La clave de Anthropic no está configurada en el proxy.' }, 500, cors);
@@ -294,28 +305,50 @@ async function manejarMejorar(request, env, cors) {
   }
 
   try {
-    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-    const response = await client.messages.create({
-      model: MODELO_CLAUDE,
-      max_tokens: 1500,
-      system: INSTRUCCIONES_MEJORAR,
-      messages: [{ role: 'user', content: original }],
-    });
+    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 20000 });
 
-    if (response.stop_reason === 'refusal') {
-      return json({ error: 'El modelo no pudo atender esta solicitud.' }, 422, cors);
+    // Primer intento con margen amplio; si se corta, un segundo con el doble.
+    // Nunca se devuelve una respuesta parcial.
+    const presupuestos = [MAX_TOKENS_MEJORAR, MAX_TOKENS_MEJORAR * 2];
+    for (let intento = 0; intento < presupuestos.length; intento++) {
+      const response = await client.messages.create({
+        model: MODELO_CLAUDE,
+        max_tokens: presupuestos[intento],
+        system: INSTRUCCIONES_MEJORAR,
+        messages: [{ role: 'user', content: original }],
+      });
+
+      console.log(
+        `/mejorar intento=${intento + 1} stop_reason=${response.stop_reason} output_tokens=${response.usage?.output_tokens}`,
+      );
+
+      if (response.stop_reason === 'refusal') {
+        return json({ error: 'El modelo no pudo atender esta solicitud.' }, 422, cors);
+      }
+
+      const resultado = response.content
+        .filter((b) => b.type === 'text')
+        .map((b) => b.text)
+        .join('')
+        .trim();
+
+      if (response.stop_reason === 'max_tokens' || !pareceCompleto(resultado, original)) {
+        continue;
+      }
+      if (!resultado) {
+        return json({ error: 'El servicio de IA devolvió una respuesta vacía.' }, 502, cors);
+      }
+      return json({ texto: resultado }, 200, cors);
     }
 
-    const resultado = response.content
-      .filter((b) => b.type === 'text')
-      .map((b) => b.text)
-      .join('')
-      .trim();
-
-    if (!resultado) {
-      return json({ error: 'El servicio de IA devolvió una respuesta vacía.' }, 502, cors);
-    }
-    return json({ texto: resultado }, 200, cors);
+    return json(
+      {
+        codigo: 'truncado',
+        error: 'La IA no pudo completar el texto. Se conservará el texto original.',
+      },
+      502,
+      cors,
+    );
   } catch (error) {
     if (error instanceof Anthropic.AuthenticationError) {
       return json(

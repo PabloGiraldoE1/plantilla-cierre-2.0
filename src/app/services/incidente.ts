@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { IconName } from '../components/icon/icon';
 import { EquipoService } from './equipo';
+import type { AgrupadorItem } from '../models/equipo';
 
 export interface AppTicketSection {
   key: string;
@@ -147,6 +148,43 @@ export class IncidenteService {
   get agrupadoresPorCategoria(): { [key: string]: string[] } {
     const config = this.equipoService.equipo();
     return config.usaCatalogosBase ? this.agrupadoresBase : (config.agrupadoresPorCategoria ?? {});
+  }
+
+  /** Catálogo con ID del equipo activo (vacío si no tiene). */
+  get catalogoAgrupadores(): readonly AgrupadorItem[] {
+    return this.equipoService.equipo().agrupadores ?? [];
+  }
+
+  /**
+   * Texto copiable de un agrupador: 'ID|Nombre', el mismo formato en que se entrega el catálogo.
+   * Decisión: el ID (382 / 616) no es un aplicativo ni un proceso del External Ticket de
+   * Suscripción, por lo que se conserva unido al nombre en vez de mezclarlo en generarExternalTicket.
+   */
+  formatearAgrupador(item: AgrupadorItem): string {
+    return item.id ? `${item.id}|${item.nombre}` : item.nombre;
+  }
+
+  /** Reconstruye el agrupador desde 'ID|Nombre' (borrador / historial). Null si no está en el catálogo. */
+  buscarAgrupador(valor: string): AgrupadorItem | null {
+    return this.catalogoAgrupadores.find((a) => this.formatearAgrupador(a) === valor) ?? null;
+  }
+
+  /** Filtra el catálogo por nombre o ID, sin distinguir mayúsculas ni tildes. */
+  filtrarCatalogo(busqueda: string): AgrupadorItem[] {
+    const term = this.normalizar(busqueda);
+    const catalogo = this.catalogoAgrupadores;
+    if (!term) return [...catalogo];
+    return catalogo.filter(
+      (a) => this.normalizar(a.nombre).includes(term) || a.id.includes(term),
+    );
+  }
+
+  private normalizar(texto: string): string {
+    return texto
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
   }
 
   get opcionesAgrupador(): string[] {

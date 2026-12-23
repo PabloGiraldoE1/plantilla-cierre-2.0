@@ -1,4 +1,12 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router, Routes } from '@angular/router';
+import { EquipoService } from './services/equipo';
+
+/** Los equipos con interfaz unificada no tienen pestaña de Agrupadores: se redirige a la plantilla. */
+export const agrupadoresGuard: CanActivateFn = () => {
+  const interfazSimple = inject(EquipoService).equipo().interfazSimple;
+  return interfazSimple ? inject(Router).createUrlTree(['/formulario']) : true;
+};
 
 export const routes: Routes = [
   { path: '', redirectTo: '/formulario', pathMatch: 'full' },
@@ -29,6 +37,7 @@ export const routes: Routes = [
   {
     path: 'agrupadores',
     title: 'Agrupadores',
+    canActivate: [agrupadoresGuard],
     loadComponent: () =>
       import('./components/lista-agrupadores/lista-agrupadores').then((m) => m.ListaAgrupadores),
   },

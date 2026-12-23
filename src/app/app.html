@@ -27,7 +27,7 @@
 
     <div id="nav-menu" class="nav-menu" [class.nav-menu-open]="menuAbierto()">
       <ul class="nav-links">
-        @for (enlace of enlaces; track enlace.ruta) {
+        @for (enlace of enlaces(); track enlace.ruta) {
           <li>
             <a
               [routerLink]="enlace.ruta"

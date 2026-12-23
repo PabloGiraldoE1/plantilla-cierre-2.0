@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { Icon } from './components/icon/icon';
 import { SelectorEquipo } from './components/selector-equipo/selector-equipo';
 import { EquipoId } from './models/equipo';
@@ -31,12 +31,30 @@ export class App {
   /** Diálogo inicial de equipo: se muestra en cada carga hasta que el usuario confirma. */
   readonly selectorAbierto = signal(true);
 
-  readonly enlaces = [
+  private readonly router = inject(Router);
+
+  private readonly todosLosEnlaces = [
     { ruta: '/formulario', icono: 'clipboard-check', texto: 'Plantilla de Cierre' },
     { ruta: '/agrupadores', icono: 'target', texto: 'Agrupadores' },
     { ruta: '/plantilla-tecnica', icono: 'wrench', texto: 'Raizales' },
     { ruta: '/historial', icono: 'chart', texto: 'Historial' },
   ] as const;
+
+  /** Equipos con interfaz unificada no muestran la pestaña Agrupadores (va dentro de la plantilla). */
+  readonly enlaces = computed(() =>
+    this.todosLosEnlaces.filter(
+      (e) => !(this.equipo().interfazSimple && e.ruta === '/agrupadores'),
+    ),
+  );
+
+  constructor() {
+    // Si se cambia a un equipo unificado estando en /agrupadores, se vuelve a la plantilla.
+    effect(() => {
+      if (this.equipo().interfazSimple && this.router.url.startsWith('/agrupadores')) {
+        void this.router.navigateByUrl('/formulario');
+      }
+    });
+  }
 
   alternarTema(): void {
     this.themeService.alternar();

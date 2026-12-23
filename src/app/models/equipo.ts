@@ -1,6 +1,13 @@
 // Solo tipos de otros módulos: evita dependencias circulares en tiempo de ejecución.
 import type { HURaizal } from '../services/backend-api';
 import type { AppTicketSection } from '../services/incidente';
+import { AGRUPADORES_CANALES_MASIVOS } from './agrupadores-canales-masivos';
+
+/** Agrupador con identificador: el ID es el código de la herramienta de tickets (p. ej. 382). */
+export interface AgrupadorItem {
+  id: string;
+  nombre: string;
+}
 
 export type EquipoId = 'suscripcion' | 'canales-masivos' | 'canal-digital-venta';
 
@@ -20,6 +27,13 @@ export interface EquipoConfig {
   raizales?: HURaizal[];
   /** Agrupadores por categoría propios del equipo (solo si !usaCatalogosBase). */
   agrupadoresPorCategoria?: Record<string, string[]>;
+  /**
+   * true: interfaz unificada (Plantilla de Cierre + Agrupadores en una sola pantalla) con solo
+   * Descripción de la Solución y Operatividad; sin Causa del Error, Causa Raíz ni HU Raizal.
+   */
+  interfazSimple?: boolean;
+  /** Catálogo plano de agrupadores con ID, usado por la interfaz unificada. */
+  agrupadores?: readonly AgrupadorItem[];
   /** Secciones del generador de External Ticket propias del equipo (solo si !usaCatalogosBase). */
   secciones?: AppTicketSection[];
 }
@@ -38,11 +52,14 @@ export const EQUIPOS: readonly EquipoConfig[] = [
     nombre: 'Canales Masivos',
     usaCatalogosBase: false,
     storageSufijo: '-canales-masivos',
+    interfazSimple: true,
+    agrupadores: AGRUPADORES_CANALES_MASIVOS,
   },
   {
     id: 'canal-digital-venta',
     nombre: 'Canal Digital Venta',
     usaCatalogosBase: false,
     storageSufijo: '-canal-digital-venta',
+    interfazSimple: true,
   },
 ];

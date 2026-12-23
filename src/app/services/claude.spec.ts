@@ -127,5 +127,16 @@ describe('ClaudeService', () => {
       const error = await servicio.mejorarTexto('texto').catch((e: unknown) => e);
       expect(error).toMatchObject({ codigo: 'limite' });
     });
+
+    it('traduce el código truncado del proxy sin devolver texto parcial', async () => {
+      responder({ codigo: 'truncado', error: 'cortado' }, false, 502);
+      const error = await servicio.mejorarTexto('texto').catch((e: unknown) => e);
+      expect(error).toMatchObject({ codigo: 'truncado' });
+    });
+
+    it('no corta en silencio un texto demasiado largo', async () => {
+      const error = await servicio.mejorarTexto('a'.repeat(4001)).catch((e: unknown) => e);
+      expect(error).toMatchObject({ codigo: 'entrada' });
+    });
   });
 });

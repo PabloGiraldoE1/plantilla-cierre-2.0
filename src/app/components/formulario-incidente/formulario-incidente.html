@@ -2,9 +2,187 @@
   <app-page-header
     titulo="Plantilla cierre de incidentes"
     icono="clipboard"
-    subtitulo="Completa los campos para generar el texto de cierre y registrar el incidente"
+    [subtitulo]="
+      interfazSimple()
+        ? tieneAgrupadores()
+          ? 'Elige el agrupador, describe la solución y copia el texto de cierre'
+          : 'Describe la solución y copia el texto de cierre'
+        : 'Completa los campos para generar el texto de cierre y registrar el incidente'
+    "
   />
 
+  @if (interfazSimple()) {
+    <div class="consola" [class.consola-con-catalogo]="tieneAgrupadores()">
+      <!-- AGRUPADOR: catálogo + ticket elegido -->
+      @if (tieneAgrupadores()) {
+        <section class="panel-agrupador anim-rise" aria-labelledby="titulo-agrupador">
+          <h2 id="titulo-agrupador" class="panel-titulo">
+            <app-icon name="target" /> Agrupador
+            <span class="ui-badge">{{ agrupadoresFiltrados().length }} de {{ totalAgrupadores() }}</span>
+          </h2>
+
+          @if (agrupadorSeleccionado(); as elegido) {
+            <div class="ticket anim-pop" aria-live="polite">
+              <span class="ticket-id" appTooltip="ID del agrupador">{{ elegido.id }}</span>
+              <span class="ticket-cuerpo">
+                <span class="ticket-nombre">{{ elegido.nombre }}</span>
+                <span class="ticket-texto">{{ agrupadorTexto() }}</span>
+              </span>
+              <span class="ticket-acciones">
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-icon"
+                  (click)="copiarAgrupador()"
+                  aria-label="Copiar agrupador"
+                  appTooltip="Copiar agrupador"
+                >
+                  <app-icon name="clipboard" />
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-icon"
+                  (click)="quitarAgrupador()"
+                  aria-label="Quitar agrupador"
+                  appTooltip="Quitar agrupador"
+                >
+                  <app-icon name="x" />
+                </button>
+              </span>
+            </div>
+          } @else {
+            <div class="ticket ticket-vacio">
+              <app-icon name="tag" />
+              <span>Aún no eliges un agrupador. Es opcional.</span>
+            </div>
+          }
+
+          <div class="buscador-agrupador">
+            <app-icon class="buscador-icono" name="search" [size]="17" />
+            <input
+              type="search"
+              [value]="busquedaAgrupador()"
+              (input)="filtrarAgrupadores($event)"
+              aria-label="Buscar agrupador"
+              placeholder="Buscar por nombre o ID..."
+              autocomplete="off"
+            />
+          </div>
+
+          @if (agrupadoresFiltrados().length > 0) {
+            <ul class="lista-agrupadores" role="listbox" aria-label="Agrupadores disponibles">
+              @for (item of agrupadoresFiltrados(); track item.nombre) {
+                <li role="option" [attr.aria-selected]="item === agrupadorSeleccionado()">
+                  <button
+                    type="button"
+                    class="agrupador-item"
+                    [class.activo]="item === agrupadorSeleccionado()"
+                    (click)="seleccionarAgrupador(item)"
+                  >
+                    <span class="agrupador-id">{{ item.id }}</span>
+                    <span class="agrupador-nombre">{{ item.nombre }}</span>
+                    @if (item === agrupadorSeleccionado()) {
+                      <app-icon name="check-circle" [size]="16" />
+                    }
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <app-estado-vacio
+              icono="search"
+              titulo="Sin resultados"
+              descripcion="Prueba con otra palabra del nombre o con el ID."
+            />
+          }
+        </section>
+      }
+
+      <!-- SOLUCIÓN -->
+      <form
+        class="form-section panel-cierre anim-rise"
+        [formGroup]="formulario"
+        autocomplete="off"
+      >
+        <h2 class="panel-titulo"><app-icon name="check-circle" /> Solución</h2>
+
+        <div class="form-group ui-field">
+          <label for="descripcionSolucion">
+            Descripción de la Solución <span class="required">*</span>
+          </label>
+          <textarea
+            id="descripcionSolucion"
+            formControlName="descripcionSolucion"
+            rows="7"
+            [class.invalid]="isFieldInvalid('descripcionSolucion')"
+            placeholder="Describe la solución aplicada..."
+          ></textarea>
+          @if (isFieldInvalid('descripcionSolucion')) {
+            <span class="error">Campo obligatorio</span>
+          }
+          <span class="field-hint">
+            <app-icon name="bulb" />
+            El mensaje de cierre se agrega automáticamente.
+          </span>
+        </div>
+
+        <fieldset class="operatividad">
+          <legend>Confirmar Operatividad del Usuario Afectado</legend>
+          <div class="segmentado">
+            <label class="segmento">
+              <input type="radio" formControlName="confirmacionUsuario" value="Si" />
+              <span><app-icon name="check-circle" [size]="16" /> Sí</span>
+            </label>
+            <label class="segmento segmento-no">
+              <input type="radio" formControlName="confirmacionUsuario" value="No" />
+              <span><app-icon name="x-circle" [size]="16" /> No</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="button-group">
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="generandoTexto()"
+            (click)="generarTexto()"
+          >
+            <app-icon name="file-text" />
+            {{ generandoTexto() ? 'Mejorando con IA…' : 'Generar Texto' }}
+          </button>
+          <button type="button" class="btn btn-success" (click)="guardarIncidente()">
+            <app-icon name="save" /> Guardar
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="limpiarFormulario()">
+            <app-icon name="eraser" /> Limpiar
+          </button>
+        </div>
+      </form>
+
+      <!-- VISTA PREVIA -->
+      <section class="result-section anim-rise" aria-labelledby="titulo-resultado">
+        <h2 id="titulo-resultado"><app-icon name="file-text" /> TEXTO GENERADO</h2>
+        @if (textoGenerado) {
+          <div class="resultado" role="region" aria-label="Texto generado" tabindex="0">
+            {{ textoGenerado }}
+          </div>
+        } @else {
+          <app-estado-vacio
+            class="resultado empty"
+            icono="file-text"
+            titulo="El texto generado aparecerá aquí..."
+          />
+        }
+        <button
+          type="button"
+          class="btn btn-primary full-width"
+          (click)="copiarAlPortapapeles()"
+          [disabled]="!textoGenerado"
+        >
+          <app-icon name="clipboard" /> Copiar al Portapapeles
+        </button>
+      </section>
+    </div>
+  } @else {
   <div class="main-content">
     <!-- FORMULARIO -->
     <div class="form-section anim-rise">
@@ -251,6 +429,7 @@
       </button>
     </div>
   </div>
+  }
 </div>
 
 <!-- Toast -->

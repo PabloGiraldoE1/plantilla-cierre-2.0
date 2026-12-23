@@ -23,6 +23,7 @@ import { IncidenteService } from '../../services/incidente';
 import { Storage } from '../../services/storage';
 import { IncidenteCompartido } from '../../services/incidente-compartido';
 import { Incidente } from '../../models/incidente';
+import { AgrupadorItem } from '../../models/equipo';
 import { BackendApiService, HURaizal } from '../../services/backend-api';
 import { Icon } from '../icon/icon';
 import { EquipoService } from '../../services/equipo';
@@ -38,6 +39,37 @@ const MENSAJE_CIERRE =
 
 const PREFIJO_FALLA = 'Falla en el Microservicio o Proceso de ';
 const PREFIJO_CAPACITACION = 'Capacitación de usuario o proceso';
+
+/** Valores del formulario que intervienen en la plantilla de cierre. */
+export interface DatosPlantilla {
+  causaError: string;
+  raizalTexto: string;
+  causaRaiz: string;
+  descripcion: string;
+  confirmacionUsuario: string;
+}
+
+/**
+ * Arma el texto de cierre. Suscripción conserva la plantilla completa; los equipos con
+ * interfaz unificada solo incluyen Descripción, mensaje de cierre y Operatividad.
+ */
+export function construirPlantilla(interfazSimple: boolean, d: DatosPlantilla): string {
+  if (interfazSimple) {
+    return `* Descripción de Solución: ${d.descripcion}
+
+${MENSAJE_CIERRE}
+
+* Confirmar Operatividad del Usuario Afectado: ${d.confirmacionUsuario}`.trim();
+  }
+  return `* Causa del Error: ${d.causaError}
+* HU Raizal / Mejora: ${d.raizalTexto}
+* Causa Raíz (Identificada/Sin Identificar): ${d.causaRaiz}
+* Descripción de Solución: ${d.descripcion}
+
+${MENSAJE_CIERRE}
+
+* Confirmar Operatividad del Usuario Afectado: ${d.confirmacionUsuario}`.trim();
+}
 
 @Component({
   selector: 'app-formulario-incidente',
@@ -84,6 +116,23 @@ export class FormularioIncidente implements OnInit, OnDestroy {
   readonly generandoTexto = signal<boolean>(false);
 
   readonly equipo = this.equipoService.equipo;
+  /** Equipos con interfaz unificada (cierre + agrupadores) y solo Descripción / Operatividad. */
+  readonly interfazSimple = computed(() => !!this.equipo().interfazSimple);
+  readonly tieneAgrupadores = computed(() => (this.equipo().agrupadores?.length ?? 0) > 0);
+
+  // Selector de agrupador (solo interfaz unificada)
+  readonly busquedaAgrupador = signal<string>('');
+  readonly agrupadorSeleccionado = signal<AgrupadorItem | null>(null);
+  readonly agrupadoresFiltrados = computed(() => {
+    this.equipoService.equipoId();
+    return this.incidenteService.filtrarCatalogo(this.busquedaAgrupador());
+  });
+  readonly totalAgrupadores = computed(() => this.equipo().agrupadores?.length ?? 0);
+  /** Texto 'ID|Nombre' del agrupador elegido, listo para copiar. */
+  readonly agrupadorTexto = computed(() => {
+    const item = this.agrupadorSeleccionado();
+    return item ? this.incidenteService.formatearAgrupador(item) : '';
+  });
   /** Equipo sin catálogo de raizales: se muestra un aviso, pero se puede escribir manualmente. */
   readonly sinRaizales = computed(() => this.raizalesDisponibles().length === 0);
   private equipoPrevio = this.equipoService.equipoId();
@@ -98,6 +147,7 @@ export class FormularioIncidente implements OnInit, OnDestroy {
         // Se conserva el borrador persistido de cada equipo: se reinicia el formulario
         // en silencio y se restaura el borrador del equipo recién activado (si existe).
         this.reiniciarFormulario(false);
+        this.aplicarValidadoresPorEquipo();
         this.cargarBorrador();
         this.cargarRaizales();
       });
@@ -224,6 +274,7 @@ export class FormularioIncidente implements OnInit, OnDestroy {
     this.inicializarFormulario();
     this.cargarBorrador();
     this.configurarValidaciones();
+    this.aplicarValidadoresPorEquipo();
     this.cargarIncidenteRecuperado();
     this.cargarRaizales();
     this.formulario.valueChanges
@@ -243,6 +294,7 @@ export class FormularioIncidente implements OnInit, OnDestroy {
     if (!borrador) return;
     this.formulario.patchValue(borrador, { emitEvent: false });
     this.restaurarEstadoRaizal(borrador);
+    this.restaurarAgrupador(borrador.agrupador);
     this.formulario.get('huRaizalOtro')?.updateValueAndValidity({ emitEvent: false });
   }
 
@@ -274,6 +326,7 @@ export class FormularioIncidente implements OnInit, OnDestroy {
     const incidente = this.incidenteCompartido.getIncidente();
     if (incidente) {
       this.formulario.patchValue(incidente);
+      this.restaurarAgrupador(incidente.agrupador);
       if (incidente.huRaizalOtro) {
         this.mostrarCampoOtro.set(true);
         this.busquedaRaizal.set('OTRO');
@@ -308,7 +361,23 @@ export class FormularioIncidente implements OnInit, OnDestroy {
       causaRaiz: ['', Validators.required],
       descripcionSolucion: ['', Validators.required],
       confirmacionUsuario: ['Si', Validators.required],
+      agrupador: [''],
     });
+  }
+
+  /**
+   * En la interfaz unificada los campos ocultos (causa del error, causa raíz y HU raizal)
+   * no deben bloquear el formulario; en Suscripción siguen siendo obligatorios.
+   */
+  private aplicarValidadoresPorEquipo(): void {
+    const ocultos = ['causaError', 'huRaizal', 'causaRaiz'];
+    for (const nombre of ocultos) {
+      const control = this.formulario.get(nombre);
+      if (!control) continue;
+      if (this.interfazSimple()) control.clearValidators();
+      else control.setValidators(Validators.required);
+      control.updateValueAndValidity({ emitEvent: false });
+    }
   }
 
   configurarValidaciones(): void {
@@ -328,6 +397,9 @@ export class FormularioIncidente implements OnInit, OnDestroy {
 
   // ===== GENERAR TEXTO =========================================
   async generarTexto(): Promise<void> {
+    // Guarda de reentrada: evita generar dos veces en paralelo (doble clic mientras la IA responde).
+    if (this.generandoTexto()) return;
+
     if (this.formulario.invalid) {
       this.showToast('Por favor completa todos los campos obligatorios');
       this.marcarCamposComoTocados();
@@ -335,8 +407,9 @@ export class FormularioIncidente implements OnInit, OnDestroy {
     }
 
     const v = this.formulario.value;
+    const simple = this.interfazSimple();
 
-    if (this.mostrarCampoOtro()) {
+    if (!simple && this.mostrarCampoOtro()) {
       const valorOtro = v.huRaizalOtro || '';
       if (!valorOtro || valorOtro.trim().length < 10) {
         this.showToast('Por favor completa el campo "Motivo / Causa" (mínimo 10 caracteres)');
@@ -346,18 +419,21 @@ export class FormularioIncidente implements OnInit, OnDestroy {
 
     const raizalTexto = this.mostrarCampoOtro()
       ? v.huRaizalOtro?.trim() || 'Sin especificar'
-      : this.incidenteService.extraerNumeroRaizal(v.huRaizal);
+      : this.incidenteService.extraerNumeroRaizal(v.huRaizal || '');
 
-    const descripcion = await this.mejorarDescripcionSiAplica(v.descripcionSolucion);
-
-    this.textoGenerado = `* Causa del Error: ${v.causaError}
-* HU Raizal / Mejora: ${raizalTexto}
-* Causa Raíz (Identificada/Sin Identificar): ${v.causaRaiz}
-* Descripción de Solución: ${descripcion}
-
-${MENSAJE_CIERRE}
-
-* Confirmar Operatividad del Usuario Afectado: ${v.confirmacionUsuario}`.trim();
+    this.generandoTexto.set(true);
+    try {
+      const descripcion = await this.mejorarDescripcionSiAplica(v.descripcionSolucion);
+      this.textoGenerado = construirPlantilla(simple, {
+        causaError: v.causaError,
+        raizalTexto,
+        causaRaiz: v.causaRaiz,
+        descripcion,
+        confirmacionUsuario: v.confirmacionUsuario,
+      });
+    } finally {
+      this.generandoTexto.set(false);
+    }
   }
 
   /**
@@ -370,7 +446,6 @@ ${MENSAJE_CIERRE}
     const original = (descripcionOriginal || '').trim();
     if (!original || !this.claude.estaConfigurado) return original;
 
-    this.generandoTexto.set(true);
     try {
       return await this.claude.mejorarTexto(original);
     } catch (error) {
@@ -380,8 +455,6 @@ ${MENSAJE_CIERRE}
           : 'No se pudo mejorar el texto; se usó la redacción original.',
       );
       return original;
-    } finally {
-      this.generandoTexto.set(false);
     }
   }
 
@@ -391,19 +464,59 @@ ${MENSAJE_CIERRE}
       return;
     }
     const incidente: Incidente = { ...this.formulario.value };
+    // Registros sin agrupador no llevan el campo (retrocompatible con el historial existente).
+    if (!incidente.agrupador) delete incidente.agrupador;
     this.storageService.guardarIncidente(incidente);
     this.showToast('Incidente guardado exitosamente', 'exito');
     this.limpiarFormulario();
   }
 
-  copiarAlPortapapeles(): void {
+  async copiarAlPortapapeles(): Promise<void> {
     if (!this.textoGenerado) {
       this.showToast('Primero genera el texto');
       return;
     }
-    navigator.clipboard.writeText(this.textoGenerado).then(() => {
-      this.showToast('Texto copiado al portapapeles', 'exito');
-    });
+    await this.copiarTexto(this.textoGenerado, 'Texto copiado al portapapeles');
+  }
+
+  async copiarAgrupador(): Promise<void> {
+    const texto = this.agrupadorTexto();
+    if (!texto) {
+      this.showToast('Selecciona un agrupador primero');
+      return;
+    }
+    await this.copiarTexto(texto, 'Agrupador copiado: ' + texto);
+  }
+
+  /** Escribe en el portapapeles; si el navegador lo rechaza (permisos, contexto inseguro) avisa. */
+  private async copiarTexto(texto: string, mensajeExito: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(texto);
+      this.showToast(mensajeExito, 'exito');
+    } catch (error) {
+      console.error('No se pudo copiar al portapapeles:', error);
+      this.showToast('No se pudo copiar. Selecciona el texto y cópialo manualmente (Ctrl+C).');
+    }
+  }
+
+  // ===== AGRUPADORES (interfaz unificada) ======================
+  filtrarAgrupadores(event: Event): void {
+    this.busquedaAgrupador.set((event.target as HTMLInputElement).value);
+  }
+
+  seleccionarAgrupador(item: AgrupadorItem): void {
+    this.agrupadorSeleccionado.set(item);
+    this.formulario.patchValue({ agrupador: this.incidenteService.formatearAgrupador(item) });
+  }
+
+  quitarAgrupador(): void {
+    this.agrupadorSeleccionado.set(null);
+    this.formulario.patchValue({ agrupador: '' });
+  }
+
+  /** Restaura la selección desde un valor 'ID|Nombre' guardado (borrador o historial). */
+  private restaurarAgrupador(valor: string | undefined): void {
+    this.agrupadorSeleccionado.set(valor ? this.incidenteService.buscarAgrupador(valor) : null);
   }
 
   /** Limpieza manual o tras guardar: además descarta el borrador persistido del equipo. */
@@ -422,10 +535,13 @@ ${MENSAJE_CIERRE}
         causaRaiz: '',
         descripcionSolucion: '',
         confirmacionUsuario: 'Si',
+        agrupador: '',
       },
       { emitEvent },
     );
     this.textoGenerado = '';
+    this.agrupadorSeleccionado.set(null);
+    this.busquedaAgrupador.set('');
     this.mostrarCampoOtro.set(false);
     this.busquedaRaizal.set('');
     this.raizalSeleccionada.set('');
