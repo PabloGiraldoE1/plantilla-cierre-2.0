@@ -71,9 +71,11 @@
           @if (agrupadoresFiltrados().length > 0) {
             <ul class="lista-agrupadores" role="listbox" aria-label="Agrupadores disponibles">
               @for (item of agrupadoresFiltrados(); track item.nombre) {
-                <li role="option" [attr.aria-selected]="item === agrupadorSeleccionado()">
+                <li role="presentation">
                   <button
                     type="button"
+                    role="option"
+                    [attr.aria-selected]="item === agrupadorSeleccionado()"
                     class="agrupador-item"
                     [class.activo]="item === agrupadorSeleccionado()"
                     (click)="seleccionarAgrupador(item)"
@@ -115,6 +117,7 @@
             rows="7"
             [class.invalid]="isFieldInvalid('descripcionSolucion')"
             placeholder="Describe la solución aplicada..."
+            aria-describedby="aviso-privacidad-ia"
           ></textarea>
           @if (isFieldInvalid('descripcionSolucion')) {
             <span class="error">Campo obligatorio</span>
@@ -122,6 +125,10 @@
           <span class="field-hint">
             <app-icon name="bulb" />
             El mensaje de cierre se agrega automáticamente.
+          </span>
+          <span class="field-hint" id="aviso-privacidad-ia">
+            <app-icon name="info" />
+            El texto se envía a un servicio de IA para mejorarlo; no incluyas datos personales.
           </span>
         </div>
 
@@ -266,25 +273,26 @@
               @if (mostrarSugerenciasRaizal()) {
                 <ul class="ui-dropdown sugerencias-raizal" id="sugerencias-raizal" role="listbox">
                   @for (raizal of sugerenciasRaizal(); track raizal) {
-                    <li
-                      role="option"
-                      [attr.aria-selected]="raizal.numero_historia === raizalSeleccionada()"
-                    >
+                    <li role="presentation">
                       <button
                         type="button"
+                        role="option"
+                        [attr.aria-selected]="raizal.numero_historia === raizalSeleccionada()"
                         class="sugerencia-raizal-item"
-                        (mousedown)="seleccionarRaizal(raizal)"
+                        (mousedown)="$event.preventDefault()"
                         (click)="seleccionarRaizal(raizal)"
                       >
                         <strong>{{ raizal.numero_historia }}</strong> — {{ raizal.descripcion }}
                       </button>
                     </li>
                   }
-                  <li role="option" aria-selected="false">
+                  <li role="presentation">
                     <button
                       type="button"
+                      role="option"
+                      aria-selected="false"
                       class="sugerencia-raizal-otro"
-                      (mousedown)="seleccionarOtro()"
+                      (mousedown)="$event.preventDefault()"
                       (click)="seleccionarOtro()"
                     >
                       <app-icon name="plus" /> <strong>OTRO / No existe raizal</strong>
@@ -307,7 +315,7 @@
             <!-- Campo OTRO: prefijo fijo + sufijo editable -->
             @if (mostrarCampoOtro()) {
               <div class="campo-otro anim-fade">
-                <label
+                <label [attr.for]="esCapacitacion() ? null : 'sufijoCampoOtro'"
                   >Motivo / Causa del error en la aplicación <span class="required">*</span></label
                 >
                 <!-- MODO CAPACITACIÓN: valor completo readonly -->
@@ -325,6 +333,7 @@
                     </span>
                     <input
                       type="text"
+                      id="sufijoCampoOtro"
                       class="sufijo-input"
                       [(ngModel)]="sufijoCampoOtro"
                       [ngModelOptions]="{ standalone: true }"
@@ -364,6 +373,7 @@
               rows="5"
               [class.invalid]="isFieldInvalid('descripcionSolucion')"
               placeholder="Describe la solución aplicada..."
+              aria-describedby="aviso-privacidad-ia"
             ></textarea>
             @if (isFieldInvalid('descripcionSolucion')) {
               <span class="error">Campo obligatorio</span>
@@ -372,6 +382,10 @@
             <span class="field-hint">
               <app-icon name="bulb" />
               El mensaje de cierre se agrega automáticamente.
+            </span>
+            <span class="field-hint" id="aviso-privacidad-ia">
+              <app-icon name="info" />
+              El texto se envía a un servicio de IA para mejorarlo; no incluyas datos personales.
             </span>
           </div>
 

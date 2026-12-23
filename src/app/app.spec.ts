@@ -87,4 +87,22 @@ describe('App', () => {
       expect(el.querySelector('.brand-sub')?.textContent).toContain('Canales Masivos');
     });
   });
+
+  describe('borrado de datos locales', () => {
+    it('pide confirmación y borra solo tras confirmar', async () => {
+      localStorage.setItem('incidentes_historial', '[]');
+      const fixture = TestBed.createComponent(App);
+      await fixture.whenStable();
+      const app = fixture.componentInstance;
+
+      app.abrirConfirmarBorrado();
+      app.cancelarBorrado();
+      expect(localStorage.getItem('incidentes_historial')).toBe('[]');
+
+      app.abrirConfirmarBorrado();
+      app.confirmarBorrado();
+      expect(localStorage.getItem('incidentes_historial')).toBeNull();
+      expect(app.confirmarBorradoAbierto()).toBe(false);
+    });
+  });
 });

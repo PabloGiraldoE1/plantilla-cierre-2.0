@@ -559,3 +559,21 @@ $footer-height: 44px;
 .footer-dot {
   opacity: 0.5;
 }
+
+.footer-borrar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: none;
+  border: 0;
+  padding: var(--space-1) var(--space-2);
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--on-nav);
+  }
+}

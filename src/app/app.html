@@ -85,11 +85,39 @@
       <app-icon name="bolt" [size]="14" />
       <span>Plantilla de Gestión de Incidentes v2.1</span>
       <span class="footer-dot" aria-hidden="true">·</span>
-      <span>Angular {{ anioActual }}</span>
+      <span>© {{ anioActual }}</span>
+      <span class="footer-dot" aria-hidden="true">·</span>
+      <button type="button" class="footer-borrar" (click)="abrirConfirmarBorrado()">
+        <app-icon name="trash" [size]="14" />
+        <span>Borrar datos de este equipo</span>
+      </button>
+    </p>
+    <p class="sr-only" role="status">
+      {{ datosBorrados() ? 'Datos locales borrados' : '' }}
     </p>
   </footer>
 </div>
 
 @if (selectorAbierto()) {
   <app-selector-equipo (confirmado)="confirmarEquipoInicial($event)" />
+}
+
+@if (confirmarBorradoAbierto()) {
+  <app-dialogo
+    titulo="Borrar datos de este equipo"
+    icono="alert"
+    tono="aviso"
+    ancho="md"
+    (cerrar)="cancelarBorrado()"
+  >
+    <p>
+      Los datos del historial se guardan sin cifrar en este navegador. Se borrarán el historial,
+      las plantillas, los borradores y las raizales personalizadas de todos los equipos. El tema y
+      el equipo seleccionado se conservan. Esta acción no se puede deshacer.
+    </p>
+    <button pie type="button" class="btn btn-secondary" (click)="cancelarBorrado()">Cancelar</button>
+    <button pie type="button" class="btn btn-danger" (click)="confirmarBorrado()">
+      <app-icon name="trash" /> Borrar todo
+    </button>
+  </app-dialogo>
 }

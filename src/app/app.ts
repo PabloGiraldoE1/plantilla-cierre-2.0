@@ -6,11 +6,13 @@ import { EquipoId } from './models/equipo';
 import { ThemeService } from './services/theme';
 import { EquipoService } from './services/equipo';
 import { IncidenteCompartido } from './services/incidente-compartido';
+import { Storage } from './services/storage';
+import { Dialogo } from './components/ui/dialogo/dialogo';
 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, SelectorEquipo],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, SelectorEquipo, Dialogo],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -19,6 +21,7 @@ export class App {
 
   private readonly equipoService = inject(EquipoService);
   private readonly incidenteCompartido = inject(IncidenteCompartido);
+  private readonly storage = inject(Storage);
 
   readonly equipos = this.equipoService.equipos;
   readonly equipoId = this.equipoService.equipoId;
@@ -28,6 +31,9 @@ export class App {
   readonly anioActual = new Date().getFullYear();
   readonly temaEfectivo = this.themeService.temaEfectivo;
   readonly menuAbierto = signal(false);
+  /** Confirmación para borrar los datos locales de este equipo/navegador. */
+  readonly confirmarBorradoAbierto = signal(false);
+  readonly datosBorrados = signal(false);
   /** Diálogo inicial de equipo: se muestra en cada carga hasta que el usuario confirma. */
   readonly selectorAbierto = signal(true);
 
@@ -78,6 +84,26 @@ export class App {
     this.equipoService.seleccionar(id);
     this.incidenteCompartido.limpiarBorrador();
     this.incidenteCompartido.limpiarIncidente();
+  }
+
+  abrirConfirmarBorrado(): void {
+    this.datosBorrados.set(false);
+    this.confirmarBorradoAbierto.set(true);
+  }
+
+  cancelarBorrado(): void {
+    this.confirmarBorradoAbierto.set(false);
+  }
+
+  /** Borra historial, plantillas, borradores y raizales de todos los equipos (no el tema ni el equipo). */
+  confirmarBorrado(): void {
+    this.storage.borrarDatosLocales();
+    this.incidenteCompartido.limpiarBorrador();
+    this.incidenteCompartido.limpiarIncidente();
+    this.confirmarBorradoAbierto.set(false);
+    this.datosBorrados.set(true);
+    // Se recarga la ruta actual para que ninguna vista conserve datos ya borrados.
+    void this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload' });
   }
 
   alternarMenu(): void {

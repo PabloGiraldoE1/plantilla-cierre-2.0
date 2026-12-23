@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --port 8787",
+    "dev": "wrangler dev --port 8787 --var ORIGENES_DEV:http://localhost:4200,http://localhost:4300",
     "deploy": "wrangler deploy"
   },
   "dependencies": {

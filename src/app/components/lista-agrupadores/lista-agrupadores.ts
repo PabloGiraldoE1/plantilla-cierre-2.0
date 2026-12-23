@@ -1,11 +1,11 @@
-import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy, OnDestroy } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { IncidenteService, AppTicketSection } from '../../services/incidente';
 import { Icon } from '../icon/icon';
 import { EquipoService } from '../../services/equipo';
 import { PageHeader } from '../ui/page-header/page-header';
-import { Toast } from '../ui/toast/toast';
+import { Toast, TipoToast } from '../ui/toast/toast';
 import { EstadoVacio } from '../ui/estado-vacio/estado-vacio';
 import { TooltipDirective } from '../../directives/tooltip';
 
@@ -16,7 +16,7 @@ import { TooltipDirective } from '../../directives/tooltip';
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './lista-agrupadores.scss',
 })
-export class ListaAgrupadores {
+export class ListaAgrupadores implements OnDestroy {
   readonly incidenteService = inject(IncidenteService);
   private readonly equipoService = inject(EquipoService);
 
@@ -27,7 +27,16 @@ export class ListaAgrupadores {
     return this.incidenteService.crearSecciones();
   });
   toastMessage: string = '';
+  tipoToast: TipoToast = 'exito';
   mostrarToast: boolean = false;
+  private toastTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly sugerenciasTimers = new Set<ReturnType<typeof setTimeout>>();
+
+  ngOnDestroy(): void {
+    clearTimeout(this.toastTimer);
+    this.sugerenciasTimers.forEach((t) => clearTimeout(t));
+    this.sugerenciasTimers.clear();
+  }
 
   toggleSeccion(seccion: AppTicketSection): void {
     seccion.isOpen = !seccion.isOpen;
@@ -75,9 +84,11 @@ export class ListaAgrupadores {
   }
 
   ocultarSugerencias(seccion: AppTicketSection): void {
-    setTimeout(() => {
+    const timer = setTimeout(() => {
+      this.sugerenciasTimers.delete(timer);
       seccion.mostrarSugerencias = false;
     }, 200);
+    this.sugerenciasTimers.add(timer);
   }
 
   limpiarAgrupador(seccion: AppTicketSection): void {
@@ -122,9 +133,10 @@ export class ListaAgrupadores {
       this.showToast('Selecciona aplicativo, proceso y agrupador primero');
       return;
     }
-    navigator.clipboard.writeText(seccion.externalTicket).then(() => {
-      this.showToast('External Ticket copiado: ' + seccion.externalTicket);
-    });
+    navigator.clipboard
+      .writeText(seccion.externalTicket)
+      .then(() => this.showToast('External Ticket copiado: ' + seccion.externalTicket))
+      .catch(() => this.showToast('No se pudo copiar al portapapeles', 'error'));
   }
 
   expandirTodas(): void {
@@ -138,10 +150,12 @@ export class ListaAgrupadores {
     });
   }
 
-  private showToast(message: string): void {
+  private showToast(message: string, tipo: TipoToast = 'exito'): void {
     this.toastMessage = message;
+    this.tipoToast = tipo;
     this.mostrarToast = true;
-    setTimeout(() => {
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => {
       this.mostrarToast = false;
     }, 3500);
   }

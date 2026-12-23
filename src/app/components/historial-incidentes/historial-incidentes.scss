@@ -292,7 +292,8 @@ $shadow-md: var(--shadow-md);
   }
 }
 
-.td-causa {
+.td-causa,
+.td-descripcion {
   max-width: 240px;
   .causa-text {
     display: block;
@@ -301,6 +302,10 @@ $shadow-md: var(--shadow-md);
     white-space: nowrap;
     color: $text-main;
   }
+}
+
+.td-descripcion {
+  max-width: 380px;
 }
 
 .td-hu {

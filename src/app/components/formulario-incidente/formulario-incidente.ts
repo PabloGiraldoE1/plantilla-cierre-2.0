@@ -28,48 +28,19 @@ import { BackendApiService, HURaizal } from '../../services/backend-api';
 import { Icon } from '../icon/icon';
 import { EquipoService } from '../../services/equipo';
 import { ClaudeError, ClaudeService } from '../../services/claude';
+import { construirPlantilla } from '../../services/plantilla-cierre';
 import { PageHeader } from '../ui/page-header/page-header';
-import { Toast } from '../ui/toast/toast';
+import { Toast, TipoToast } from '../ui/toast/toast';
 import { Dialogo } from '../ui/dialogo/dialogo';
 import { EstadoVacio } from '../ui/estado-vacio/estado-vacio';
 import { TooltipDirective } from '../../directives/tooltip';
 
-const MENSAJE_CIERRE =
-  'Ha sido un gusto ayudarte. En breve recibirás un correo con la resolución del incidente y una breve encuesta de satisfacción. Solo tomará 3 minutos y tus comentarios nos ayudan a mejorar. ¡Gracias por tu confianza!';
-
 const PREFIJO_FALLA = 'Falla en el Microservicio o Proceso de ';
 const PREFIJO_CAPACITACION = 'Capacitación de usuario o proceso';
 
-/** Valores del formulario que intervienen en la plantilla de cierre. */
-export interface DatosPlantilla {
-  causaError: string;
-  raizalTexto: string;
-  causaRaiz: string;
-  descripcion: string;
-  confirmacionUsuario: string;
-}
-
-/**
- * Arma el texto de cierre. Suscripción conserva la plantilla completa; los equipos con
- * interfaz unificada solo incluyen Descripción, mensaje de cierre y Operatividad.
- */
-export function construirPlantilla(interfazSimple: boolean, d: DatosPlantilla): string {
-  if (interfazSimple) {
-    return `* Descripción de Solución: ${d.descripcion}
-
-${MENSAJE_CIERRE}
-
-* Confirmar Operatividad del Usuario Afectado: ${d.confirmacionUsuario}`.trim();
-  }
-  return `* Causa del Error: ${d.causaError}
-* HU Raizal / Mejora: ${d.raizalTexto}
-* Causa Raíz (Identificada/Sin Identificar): ${d.causaRaiz}
-* Descripción de Solución: ${d.descripcion}
-
-${MENSAJE_CIERRE}
-
-* Confirmar Operatividad del Usuario Afectado: ${d.confirmacionUsuario}`.trim();
-}
+// La plantilla vive en un servicio compartido; se re-exporta por compatibilidad.
+export { construirPlantilla, MENSAJE_CIERRE } from '../../services/plantilla-cierre';
+export type { DatosPlantilla } from '../../services/plantilla-cierre';
 
 @Component({
   selector: 'app-formulario-incidente',
@@ -94,7 +65,8 @@ export class FormularioIncidente implements OnInit, OnDestroy {
   toastMessage: string = '';
   mostrarToast: boolean = false;
   /** Define el icono y el color del toast. */
-  tipoToast: 'exito' | 'aviso' = 'exito';
+  tipoToast: TipoToast = 'exito';
+  private temporizadorToast: ReturnType<typeof setTimeout> | undefined;
 
   // Signals HU Raizales
   raizalesDisponibles = signal<HURaizal[]>([]);
@@ -283,6 +255,7 @@ export class FormularioIncidente implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.temporizadorToast);
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -381,12 +354,15 @@ export class FormularioIncidente implements OnInit, OnDestroy {
   }
 
   configurarValidaciones(): void {
-    this.formulario.get('huRaizal')?.valueChanges.subscribe((valor) => {
-      if (valor && !this.incidenteService.validarHURaizal(valor)) {
-        this.showToast('No se permite "N/A", "NA" o "No aplica" en HU Raizal / Mejora');
-        this.formulario.patchValue({ huRaizal: '' }, { emitEvent: false });
-      }
-    });
+    this.formulario
+      .get('huRaizal')
+      ?.valueChanges.pipe(takeUntil(this.destroy$))
+      .subscribe((valor) => {
+        if (valor && !this.incidenteService.validarHURaizal(valor)) {
+          this.showToast('No se permite "N/A", "NA" o "No aplica" en HU Raizal / Mejora');
+          this.formulario.patchValue({ huRaizal: '' }, { emitEvent: false });
+        }
+      });
   }
 
   // ===== SUFIJO: actualizar form control cuando usuario escribe =====
@@ -421,9 +397,17 @@ export class FormularioIncidente implements OnInit, OnDestroy {
       ? v.huRaizalOtro?.trim() || 'Sin especificar'
       : this.incidenteService.extraerNumeroRaizal(v.huRaizal || '');
 
+    const equipoAlIniciar = this.equipoService.equipoId();
     this.generandoTexto.set(true);
     try {
       const descripcion = await this.mejorarDescripcionSiAplica(v.descripcionSolucion);
+      // Si durante la espera se cambió de equipo o se limpió el formulario, el resultado ya no aplica.
+      if (
+        this.equipoService.equipoId() !== equipoAlIniciar ||
+        !this.formulario.get('descripcionSolucion')?.value
+      ) {
+        return;
+      }
       this.textoGenerado = construirPlantilla(simple, {
         causaError: v.causaError,
         raizalTexto,
@@ -466,7 +450,11 @@ export class FormularioIncidente implements OnInit, OnDestroy {
     const incidente: Incidente = { ...this.formulario.value };
     // Registros sin agrupador no llevan el campo (retrocompatible con el historial existente).
     if (!incidente.agrupador) delete incidente.agrupador;
-    this.storageService.guardarIncidente(incidente);
+    // `=== false`: tolera versiones de Storage que devuelven void.
+    if (this.storageService.guardarIncidente(incidente) === false) {
+      this.showToast('No se pudo guardar el incidente. Revisa el almacenamiento del navegador.', 'error');
+      return;
+    }
     this.showToast('Incidente guardado exitosamente', 'exito');
     this.limpiarFormulario();
   }
@@ -557,12 +545,13 @@ export class FormularioIncidente implements OnInit, OnDestroy {
     Object.keys(this.formulario.controls).forEach((k) => this.formulario.get(k)?.markAsTouched());
   }
 
-  showToast(message: string, tipo: 'exito' | 'aviso' = 'aviso'): void {
+  showToast(message: string, tipo: TipoToast = 'aviso'): void {
     this.toastMessage = message;
     this.tipoToast = tipo;
     this.mostrarToast = true;
     const duration = message.length > 100 ? 6000 : 3500;
-    setTimeout(() => {
+    clearTimeout(this.temporizadorToast);
+    this.temporizadorToast = setTimeout(() => {
       this.mostrarToast = false;
     }, duration);
   }

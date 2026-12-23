@@ -97,6 +97,51 @@ describe('ClaudeService', () => {
     expect(error).toMatchObject({ codigo: 'tiempo' });
   });
 
+  it('falla con código respuesta si el cuerpo no es JSON válido', async () => {
+    globalThis.fetch = (() =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.reject(new SyntaxError('JSON inválido')),
+      })) as unknown as typeof fetch;
+
+    const error = await servicio.generarHistoria(datos).catch((e: unknown) => e);
+    expect(error).toMatchObject({ codigo: 'respuesta' });
+  });
+
+  it('envía los datos personales como marcadores y los restaura en la historia', async () => {
+    let cuerpo: Record<string, unknown> = {};
+    globalThis.fetch = ((_url: string, opciones: RequestInit) => {
+      cuerpo = JSON.parse(opciones.body as string);
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ texto: 'Se contactó a [CORREO_1] por el P-26129959.' }),
+      });
+    }) as unknown as typeof fetch;
+
+    const texto = await servicio.generarHistoria({
+      ...datos,
+      incidentes: 'INC-1 de ana@x.co, ticket P-26129959',
+    });
+    expect(cuerpo['incidentes']).toBe('INC-1 de [CORREO_1], ticket P-26129959');
+    expect(texto).toBe('Se contactó a ana@x.co por el P-26129959.');
+  });
+
+  it('usa la ruta /claude aunque la URL configurada sea la raíz o termine en barra', async () => {
+    const urls: string[] = [];
+    globalThis.fetch = ((url: string) => {
+      urls.push(url);
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ texto: 'ok' }) });
+    }) as unknown as typeof fetch;
+
+    environment.claudeProxyUrl = 'https://proxy.ejemplo.dev/';
+    await servicio.generarHistoria(datos);
+    environment.claudeProxyUrl = 'https://proxy.ejemplo.dev/claude/';
+    await servicio.generarHistoria(datos);
+    expect(urls).toEqual(['https://proxy.ejemplo.dev/claude', 'https://proxy.ejemplo.dev/claude']);
+  });
+
   describe('mejorarTexto', () => {
     it('llama a /mejorar y devuelve el texto reescrito', async () => {
       let urlLlamada = '';
@@ -137,6 +182,53 @@ describe('ClaudeService', () => {
     it('no corta en silencio un texto demasiado largo', async () => {
       const error = await servicio.mejorarTexto('a'.repeat(4001)).catch((e: unknown) => e);
       expect(error).toMatchObject({ codigo: 'entrada' });
+    });
+
+    it('falla con código respuesta si el cuerpo no es JSON válido', async () => {
+      globalThis.fetch = (() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.reject(new SyntaxError('JSON inválido')),
+        })) as unknown as typeof fetch;
+      const error = await servicio.mejorarTexto('texto').catch((e: unknown) => e);
+      expect(error).toMatchObject({ codigo: 'respuesta' });
+    });
+
+    it('seudonimiza el texto enviado y restaura los datos en la respuesta', async () => {
+      let cuerpoEnviado = '';
+      globalThis.fetch = ((_url: string, opciones: RequestInit) => {
+        cuerpoEnviado = opciones.body as string;
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({ texto: 'Se escribió a [CORREO_1] y se llamó al [TELEFONO_1].' }),
+        });
+      }) as unknown as typeof fetch;
+
+      const texto = await servicio.mejorarTexto('escribi a ana@x.co y llame al 3001234567');
+      expect(JSON.parse(cuerpoEnviado)).toEqual({
+        texto: 'escribi a [CORREO_1] y llame al [TELEFONO_1]',
+      });
+      expect(texto).toBe('Se escribió a ana@x.co y se llamó al 3001234567.');
+    });
+
+    it('lanza ClaudeError si la IA pierde un marcador, para conservar el texto original', async () => {
+      responder({ texto: 'Se escribió al usuario.' });
+      const error = await servicio.mejorarTexto('escribi a ana@x.co').catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ClaudeError);
+      expect(error).toMatchObject({ codigo: 'respuesta' });
+    });
+
+    it('no altera números de HU ni tickets', async () => {
+      let cuerpoEnviado = '';
+      globalThis.fetch = ((_url: string, opciones: RequestInit) => {
+        cuerpoEnviado = opciones.body as string;
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ texto: 'ok' }) });
+      }) as unknown as typeof fetch;
+      await servicio.mejorarTexto('HU 1234567 y P-26129959');
+      expect(JSON.parse(cuerpoEnviado)).toEqual({ texto: 'HU 1234567 y P-26129959' });
     });
   });
 });

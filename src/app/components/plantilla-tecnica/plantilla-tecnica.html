@@ -175,7 +175,8 @@
           </div>
           <span class="hint" id="imagenes-hint" aria-live="polite">
             Hasta {{ maxImagenes }} imágenes (PNG, JPEG o WebP, máx. 10 MB). Se reducen en tu
-            navegador y no se guardan.
+            navegador y no se guardan, pero se envían a un servicio de IA para el análisis: no
+            incluyas imágenes con datos personales.
             @if (procesandoImagenes()) {
               Procesando…
             }

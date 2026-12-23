@@ -26,7 +26,11 @@
         type="text"
         [(ngModel)]="searchTerm"
         (input)="buscar()"
-        placeholder="Buscar por causa, HU Raizal, motivo, descripción..."
+        [placeholder]="
+          interfazSimple()
+            ? 'Buscar por agrupador, descripción...'
+            : 'Buscar por causa, HU Raizal, motivo, descripción...'
+        "
         aria-label="Buscar en el historial"
         class="search-input"
       />
@@ -61,53 +65,73 @@
         <thead>
           <tr>
             <th scope="col">Fecha</th>
-            <th scope="col">Causa del Error</th>
-            <th scope="col">HU / Motivo</th>
-            <th scope="col">Causa Raíz</th>
+            @if (interfazSimple()) {
+              <th scope="col">Agrupador</th>
+              <th scope="col">Descripción</th>
+            } @else {
+              <th scope="col">Causa del Error</th>
+              <th scope="col">HU / Motivo</th>
+              <th scope="col">Causa Raíz</th>
+            }
             <th scope="col">Operatividad</th>
             <th scope="col" class="th-actions">Acciones</th>
           </tr>
         </thead>
         <tbody>
-          @for (incidente of filteredHistorial(); track incidente) {
+          @for (incidente of filteredHistorial(); track incidente.id) {
             <tr class="historial-row">
               <td class="td-fecha">
                 <span class="fecha-text">{{ formatearFecha(incidente.fecha) }}</span>
               </td>
-              <td class="td-causa">
-                <span class="causa-text" [appTooltip]="incidente.causaError || 'N/A'">{{
-                  incidente.causaError || 'N/A'
-                }}</span>
-              </td>
-              <td class="td-hu">
-                <div class="hu-display">
-                  <span class="hu-badge" [class.hu-badge-otro]="incidente.huRaizal === 'OTRO'">
-                    {{
-                      incidente.huRaizal === 'OTRO'
-                        ? 'OTRO'
-                        : incidente.huRaizal
-                          ? incidente.huRaizal.match(/^(\d+)/)
-                            ? incidente.huRaizal.match(/^(\d+)/)![1]
+              @if (interfazSimple()) {
+                <td class="td-causa td-agrupador">
+                  <span class="causa-text" [appTooltip]="incidente.agrupador || 'N/A'">{{
+                    incidente.agrupador || 'N/A'
+                  }}</span>
+                </td>
+                <td class="td-descripcion">
+                  <span
+                    class="causa-text"
+                    [appTooltip]="incidente.descripcionSolucion || 'N/A'"
+                    >{{ incidente.descripcionSolucion || 'N/A' }}</span
+                  >
+                </td>
+              } @else {
+                <td class="td-causa">
+                  <span class="causa-text" [appTooltip]="incidente.causaError || 'N/A'">{{
+                    incidente.causaError || 'N/A'
+                  }}</span>
+                </td>
+                <td class="td-hu">
+                  <div class="hu-display">
+                    <span class="hu-badge" [class.hu-badge-otro]="incidente.huRaizal === 'OTRO'">
+                      {{
+                        incidente.huRaizal === 'OTRO'
+                          ? 'OTRO'
+                          : incidente.huRaizal
+                            ? incidente.huRaizal.match(/^(\d+)/)
+                              ? incidente.huRaizal.match(/^(\d+)/)![1]
+                              : 'N/A'
                             : 'N/A'
-                          : 'N/A'
-                    }}
-                  </span>
-                  @if (incidente.huRaizalOtro) {
-                    <span class="hu-motivo" [appTooltip]="incidente.huRaizalOtro">
-                      {{ incidente.huRaizalOtro }}
+                      }}
                     </span>
-                  }
-                </div>
-              </td>
-              <td class="td-raiz">
-                <span
-                  class="badge-raiz"
-                  [class.badge-identificada]="incidente.causaRaiz === 'Identificada'"
-                  [class.badge-sin]="incidente.causaRaiz === 'Sin Identificar'"
-                >
-                  {{ incidente.causaRaiz || 'N/A' }}
-                </span>
-              </td>
+                    @if (incidente.huRaizalOtro) {
+                      <span class="hu-motivo" [appTooltip]="incidente.huRaizalOtro">
+                        {{ incidente.huRaizalOtro }}
+                      </span>
+                    }
+                  </div>
+                </td>
+                <td class="td-raiz">
+                  <span
+                    class="badge-raiz"
+                    [class.badge-identificada]="incidente.causaRaiz === 'Identificada'"
+                    [class.badge-sin]="incidente.causaRaiz === 'Sin Identificar'"
+                  >
+                    {{ incidente.causaRaiz || 'N/A' }}
+                  </span>
+                </td>
+              }
               <td class="td-operatividad">
                 <span
                   class="operatividad-badge"
@@ -166,4 +190,4 @@
   }
 </div>
 
-<app-toast [mensaje]="toastMessage" [visible]="mostrarToast" />
+<app-toast [mensaje]="toastMessage" [visible]="mostrarToast" [tipo]="tipoToast" />

@@ -1,45 +1,69 @@
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Incidente } from '../models/incidente';
-import { PlantillaTecnica } from '../models/plantilla-tecnica';
+import { EQUIPOS } from '../models/equipo';
 import { EquipoService } from './equipo';
+
+/** Claves base de los datos locales (sin sufijo de equipo). */
+export const CLAVE_HISTORIAL = 'incidentes_historial';
+export const CLAVE_PLANTILLAS_TECNICAS = 'plantillas_tecnicas';
+export const CLAVE_RAIZALES_CUSTOM = 'raizales_custom_cache';
+/** Misma clave que `CLAVE_BORRADOR` de incidente-compartido (se duplica para no acoplar servicios). */
+const CLAVE_BORRADOR_LOCAL = 'borrador_incidente';
+
+/**
+ * Lee una lista JSON de localStorage de forma segura: nunca lanza y solo devuelve
+ * objetos. Si el valor está corrupto lo copia a `<clave>.corrupto` antes de devolver [].
+ */
+export function leerListaSegura<T extends object>(clave: string): T[] {
+  let data: string | null = null;
+  try {
+    data = localStorage.getItem(clave);
+    if (data === null) return [];
+    const parsed: unknown = JSON.parse(data);
+    if (Array.isArray(parsed) && parsed.every((el) => typeof el === 'object' && el !== null)) {
+      return parsed as T[];
+    }
+  } catch (error) {
+    console.error(`Valor corrupto en localStorage (${clave}):`, error);
+  }
+  // Valor presente pero inválido: se conserva una copia para poder recuperarlo.
+  try {
+    if (data !== null) localStorage.setItem(`${clave}.corrupto`, data);
+  } catch {
+    // Sin espacio o modo privado: no hay nada más que hacer.
+  }
+  return [];
+}
 
 @Injectable({
   providedIn: 'root',
 })
 export class Storage {
   private readonly equipoService = inject(EquipoService);
-  private readonly CLAVE_BASE = 'incidentes_historial';
-  private readonly CLAVE_BASE_TECNICA = 'plantillas_tecnicas';
   private platformId = inject(PLATFORM_ID);
   private isBrowser = isPlatformBrowser(this.platformId);
 
   // Claves por equipo: Suscripción conserva las originales (sufijo vacío).
   private get STORAGE_KEY(): string {
-    return this.equipoService.clave(this.CLAVE_BASE);
+    return this.equipoService.clave(CLAVE_HISTORIAL);
   }
 
-  private get STORAGE_KEY_TECNICA(): string {
-    return this.equipoService.clave(this.CLAVE_BASE_TECNICA);
-  }
-
-  // Guardar incidente en localStorage
-  guardarIncidente(incidente: Incidente): void {
-    if (!this.isBrowser) return;
+  /** Guarda el incidente en localStorage. Devuelve false si no se pudo persistir. */
+  guardarIncidente(incidente: Incidente): boolean {
+    if (!this.isBrowser) return false;
 
     const historial = this.obtenerHistorial();
     incidente.id = this.generarId();
     incidente.fecha = new Date();
     historial.push(incidente);
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(historial));
+    return this.escribirHistorial(historial);
   }
 
   // Obtener todos los incidentes
   obtenerHistorial(): Incidente[] {
     if (!this.isBrowser) return [];
-
-    const data = localStorage.getItem(this.STORAGE_KEY);
-    return data ? JSON.parse(data) : [];
+    return leerListaSegura<Incidente>(this.STORAGE_KEY);
   }
 
   // Eliminar un incidente por ID
@@ -47,7 +71,7 @@ export class Storage {
     if (!this.isBrowser) return;
 
     const historial = this.obtenerHistorial().filter((inc) => inc.id !== id);
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(historial));
+    this.escribirHistorial(historial);
   }
 
   // Limpiar todo el historial
@@ -57,46 +81,45 @@ export class Storage {
     localStorage.removeItem(this.STORAGE_KEY);
   }
 
+  /**
+   * Borra los datos de TODOS los equipos (historial, plantillas, borrador y raizales
+   * custom, también las copias `.corrupto`). No toca el tema ni el equipo seleccionado.
+   */
+  borrarDatosLocales(): void {
+    if (!this.isBrowser) return;
+
+    const bases = [
+      CLAVE_HISTORIAL,
+      CLAVE_PLANTILLAS_TECNICAS,
+      CLAVE_BORRADOR_LOCAL,
+      CLAVE_RAIZALES_CUSTOM,
+    ];
+    for (const equipo of EQUIPOS) {
+      for (const base of bases) {
+        const clave = base + equipo.storageSufijo;
+        try {
+          localStorage.removeItem(clave);
+          localStorage.removeItem(`${clave}.corrupto`);
+        } catch (error) {
+          console.error(`No se pudo borrar ${clave}:`, error);
+        }
+      }
+    }
+  }
+
+  /** Escribe el historial; false si falla (cuota llena o almacenamiento no disponible). */
+  private escribirHistorial(historial: Incidente[]): boolean {
+    try {
+      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(historial));
+      return true;
+    } catch (error) {
+      console.error('No se pudo guardar el historial:', error);
+      return false;
+    }
+  }
+
   // Generar ID único
   private generarId(): string {
-    return `INC-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-  }
-
-  // === MÉTODOS PARA PLANTILLAS TÉCNICAS ===
-
-  // Guardar plantilla técnica en localStorage
-  guardarPlantillaTecnica(plantilla: PlantillaTecnica): void {
-    if (!this.isBrowser) return;
-
-    const historial = this.obtenerPlantillasTecnicas();
-    plantilla.id = this.generarId();
-    plantilla.fecha = new Date();
-    historial.push(plantilla);
-    localStorage.setItem(this.STORAGE_KEY_TECNICA, JSON.stringify(historial));
-  }
-
-  // Obtener todas las plantillas técnicas
-  obtenerPlantillasTecnicas(): PlantillaTecnica[] {
-    if (!this.isBrowser) return [];
-
-    const data = localStorage.getItem(this.STORAGE_KEY_TECNICA);
-    const lista: PlantillaTecnica[] = data ? JSON.parse(data) : [];
-    // Los registros antiguos no tienen `incidentes`: se normaliza a cadena vacía.
-    return lista.map((plt) => ({ ...plt, incidentes: plt.incidentes ?? '' }));
-  }
-
-  // Eliminar una plantilla técnica por ID
-  eliminarPlantillaTecnica(id: string): void {
-    if (!this.isBrowser) return;
-
-    const historial = this.obtenerPlantillasTecnicas().filter((plt) => plt.id !== id);
-    localStorage.setItem(this.STORAGE_KEY_TECNICA, JSON.stringify(historial));
-  }
-
-  // Limpiar todas las plantillas técnicas
-  limpiarPlantillasTecnicas(): void {
-    if (!this.isBrowser) return;
-
-    localStorage.removeItem(this.STORAGE_KEY_TECNICA);
+    return `INC-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
   }
 }

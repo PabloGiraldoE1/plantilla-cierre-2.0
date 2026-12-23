@@ -105,9 +105,12 @@ npm run deploy
 # 1. Compilar
 npm run build
 
-# 2. Publicar (requiere el remote de git configurado)
+# 2. Publicar (simular primero con -DryRun; no publica nada)
+.\deploy-github-pages.ps1 -DryRun
 .\deploy-github-pages.ps1
 ```
+
+El script exige estar en `main` sin cambios sin commit en `src/`, usa un `git worktree` temporal desde `origin/gh-pages` (no toca tu carpeta de trabajo ni archivos ignorados como `.dev.vars`) y publica sin `--force`. Si no existe `dist/incidentes-angular/browser`, compila con `--base-href /plantilla-cierre-2.0/`.
 
 ## 💾 Datos guardados en el navegador
 
@@ -147,7 +150,7 @@ plantilla-cierre-2.0/
 │   └── styles.scss                     # Tokens de color, espaciado y tipografía
 ├── proxy-groq/                         # Cloudflare Worker (proxy de Claude)
 ├── AGENTS.md                           # Guía de desarrollo para asistentes IA
-└── deploy-github-pages.ps1             # Script de despliegue
+└── deploy-github-pages.ps1             # Despliegue seguro a GitHub Pages (-DryRun disponible)
 ```
 
 ## 🛠️ Tecnologías
@@ -161,6 +164,13 @@ plantilla-cierre-2.0/
 | Vitest            | 4       | Tests unitarios                  |
 | localStorage      | -       | Persistencia                     |
 | Cloudflare Worker | -       | Proxy de IA (Claude)             |
+
+## 🔒 Seguridad
+
+- **Secretos:** la clave de Anthropic se carga solo con `npx wrangler secret put ANTHROPIC_API_KEY`. Nunca la guardes en el repositorio; `.dev.vars` y `.env*` están en `.gitignore` (solo se versionan los `*.example`).
+- **Datos locales:** el historial y las plantillas viven en `localStorage` **sin cifrar**; cualquiera con acceso al navegador del equipo puede leerlos. No guardes datos sensibles de clientes.
+- **Rate limiting:** el Worker limita las peticiones por cliente para evitar abuso y gasto de la clave.
+- **Orden de despliegue:** primero el Worker (`npm run deploy` en `proxy-groq/`) y después el front (`deploy-github-pages.ps1`), para que el front nunca apunte a un Worker desactualizado.
 
 ## 🛟 Solución de problemas
 

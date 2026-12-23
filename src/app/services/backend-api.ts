@@ -3,6 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { Observable, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { EquipoService } from './equipo';
+import { CLAVE_RAIZALES_CUSTOM, leerListaSegura } from './storage';
 
 export interface HURaizal {
   id?: number;
@@ -22,7 +23,7 @@ export class BackendApiService {
   private isBrowser = isPlatformBrowser(this.platformId);
 
   private readonly equipoService = inject(EquipoService);
-  private readonly CLAVE_BASE_RAIZALES = 'raizales_custom_cache';
+  private readonly CLAVE_BASE_RAIZALES = CLAVE_RAIZALES_CUSTOM;
 
   // Clave por equipo: Suscripción conserva la original (sufijo vacío).
   private get STORAGE_KEY_RAIZALES(): string {
@@ -355,15 +356,7 @@ export class BackendApiService {
 
   obtenerRaizalesCustom(): Observable<HURaizal[]> {
     if (!this.isBrowser) return of([]);
-
-    try {
-      const data = localStorage.getItem(this.STORAGE_KEY_RAIZALES);
-      const raizales = data ? JSON.parse(data) : [];
-      return of(raizales);
-    } catch (error) {
-      console.error('Error obteniendo raizales custom:', error);
-      return of([]);
-    }
+    return of(leerListaSegura<HURaizal>(this.STORAGE_KEY_RAIZALES));
   }
 
   obtenerTodasLasRaizales(): Observable<HURaizal[]> {
@@ -373,40 +366,11 @@ export class BackendApiService {
     return this.obtenerRaizalesCustom().pipe(map((customRaizales) => [...base, ...customRaizales]));
   }
 
-  crearRaizalCustom(raizal: HURaizal): Observable<any> {
-    if (!this.isBrowser) return of({ success: false });
-
-    try {
-      const raizales = JSON.parse(localStorage.getItem(this.STORAGE_KEY_RAIZALES) || '[]');
-
-      // Verificar si ya existe
-      const existe = raizales.find((r: HURaizal) => r.numero_historia === raizal.numero_historia);
-
-      if (existe) {
-        // Incrementar contador
-        existe.usado_contador = (existe.usado_contador || 0) + 1;
-        existe.ultima_actualizacion = new Date().toISOString();
-      } else {
-        // Agregar nueva
-        raizal.id = Date.now();
-        raizal.fecha_creacion = new Date().toISOString();
-        raizal.usado_contador = 1;
-        raizales.push(raizal);
-      }
-
-      localStorage.setItem(this.STORAGE_KEY_RAIZALES, JSON.stringify(raizales));
-      return of({ success: true, message: 'Raizal guardada correctamente' });
-    } catch (error) {
-      console.error('Error creando raizal custom:', error);
-      return of({ success: false, error });
-    }
-  }
-
   incrementarUsoRaizal(numeroHistoria: string): Observable<any> {
     if (!this.isBrowser) return of({ success: false });
 
     try {
-      const raizales = JSON.parse(localStorage.getItem(this.STORAGE_KEY_RAIZALES) || '[]');
+      const raizales = leerListaSegura<HURaizal>(this.STORAGE_KEY_RAIZALES);
       const raizal = raizales.find((r: HURaizal) => r.numero_historia === numeroHistoria);
 
       if (raizal) {

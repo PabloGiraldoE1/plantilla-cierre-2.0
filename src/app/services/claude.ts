@@ -1,6 +1,7 @@
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { environment } from '../../environments/environment';
+import { Seudonimizador } from './privacidad';
 
 /** Error de la generación con Claude, con un mensaje listo para mostrar al analista. */
 export class ClaudeError extends Error {
@@ -42,6 +43,19 @@ const TIEMPO_MAXIMO_MS = 90000;
 const TIEMPO_MAXIMO_MEJORAR_MS = 45000;
 const LARGO_MAXIMO_MEJORAR = 4000;
 
+/** Rutas del proxy; la configuración puede apuntar a cualquiera de ellas o a la raíz. */
+const RUTAS_PROXY = ['claude', 'mejorar'] as const;
+type RutaProxy = (typeof RUTAS_PROXY)[number];
+
+/** Construye la URL de una ruta del proxy a partir de la URL configurada. */
+function urlProxy(ruta: RutaProxy): string {
+  const base = environment.claudeProxyUrl
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(new RegExp(`/(?:${RUTAS_PROXY.join('|')})$`), '');
+  return `${base}/${ruta}`;
+}
+
 /**
  * Genera la historia de un Raizal a través de un proxy propio.
  * La clave de Anthropic vive solo en el Worker: este servicio nunca envía
@@ -73,15 +87,28 @@ export class ClaudeService {
       );
     }
 
+    const seudonimizador = new Seudonimizador();
+    const datosSeguros: DatosHistoria = {
+      ...datos,
+      aplicacionAfectada: seudonimizador.aplicar(datos.aplicacionAfectada),
+      tituloRaizal: seudonimizador.aplicar(datos.tituloRaizal),
+      incidentes: seudonimizador.aplicar(datos.incidentes),
+      solucionPuntual:
+        datos.solucionPuntual === undefined
+          ? undefined
+          : seudonimizador.aplicar(datos.solucionPuntual),
+      contextoTecnico: seudonimizador.aplicar(datos.contextoTecnico),
+    };
+
     const controlador = new AbortController();
     const temporizador = setTimeout(() => controlador.abort(), TIEMPO_MAXIMO_MS);
 
     try {
-      const respuesta = await fetch(environment.claudeProxyUrl.replace(/\/$/, ''), {
+      const respuesta = await fetch(urlProxy('claude'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controlador.signal,
-        body: JSON.stringify(datos),
+        body: JSON.stringify(datosSeguros),
       });
 
       if (!respuesta.ok) {
@@ -89,7 +116,7 @@ export class ClaudeService {
         throw this.traducirEstado(respuesta.status, mensaje);
       }
 
-      const cuerpo: unknown = await respuesta.json();
+      const cuerpo: unknown = await respuesta.json().catch(() => null);
       const texto =
         typeof cuerpo === 'object' && cuerpo !== null
           ? (cuerpo as { texto?: unknown }).texto
@@ -99,7 +126,7 @@ export class ClaudeService {
         throw new ClaudeError('El servicio no devolvió texto. Inténtalo de nuevo.', 'respuesta');
       }
 
-      return texto.trim();
+      return seudonimizador.restaurar(texto.trim());
     } catch (error) {
       if (error instanceof ClaudeError) throw error;
 
@@ -140,7 +167,9 @@ export class ClaudeService {
       );
     }
 
-    const url = environment.claudeProxyUrl.replace(/\/$/, '').replace(/\/claude$/, '/mejorar');
+    const seudonimizador = new Seudonimizador();
+    const textoSeguro = seudonimizador.aplicar(original);
+    const url = urlProxy('mejorar');
     const controlador = new AbortController();
     const temporizador = setTimeout(() => controlador.abort(), TIEMPO_MAXIMO_MEJORAR_MS);
 
@@ -149,7 +178,7 @@ export class ClaudeService {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controlador.signal,
-        body: JSON.stringify({ texto: original }),
+        body: JSON.stringify({ texto: textoSeguro }),
       });
 
       if (!respuesta.ok) {
@@ -168,7 +197,7 @@ export class ClaudeService {
         throw this.traducirEstado(respuesta.status, mensaje);
       }
 
-      const cuerpo: unknown = await respuesta.json();
+      const cuerpo: unknown = await respuesta.json().catch(() => null);
       const mejorado =
         typeof cuerpo === 'object' && cuerpo !== null
           ? (cuerpo as { texto?: unknown }).texto
@@ -177,7 +206,15 @@ export class ClaudeService {
       if (typeof mejorado !== 'string' || !mejorado.trim()) {
         throw new ClaudeError('El servicio no devolvió texto. Inténtalo de nuevo.', 'respuesta');
       }
-      return mejorado.trim();
+
+      // Si la IA descartó algún marcador, restaurar dejaría datos incompletos: se conserva el original.
+      if (seudonimizador.perdioMarcadores(mejorado)) {
+        throw new ClaudeError(
+          'La IA no conservó todos los datos del texto. Se conservó tu texto original.',
+          'respuesta',
+        );
+      }
+      return seudonimizador.restaurar(mejorado.trim());
     } catch (error) {
       if (error instanceof ClaudeError) throw error;
       if (error instanceof DOMException && error.name === 'AbortError') {
