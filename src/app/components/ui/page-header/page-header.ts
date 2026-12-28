@@ -31,8 +31,8 @@ import { Icon, IconName } from '../../icon/icon';
       align-items: flex-end;
       justify-content: space-between;
       gap: var(--space-4);
-      margin-bottom: var(--space-8);
-      padding-bottom: var(--space-5);
+      margin-bottom: var(--space-6);
+      padding-bottom: var(--space-4);
       border-bottom: 1px solid var(--border);
     }
     .page-header::after {
@@ -40,12 +40,12 @@ import { Icon, IconName } from '../../icon/icon';
       position: absolute;
       left: 0;
       bottom: -1px;
-      width: 96px;
-      height: 4px;
+      width: 56px;
+      height: 2px;
       border-radius: var(--radius-pill);
-      background: var(--vivid-gradient);
+      background: var(--brand-gradient);
       transform-origin: left;
-      animation: barra-acento 0.7s var(--ease-out) both;
+      animation: barra-acento 0.7s var(--ease-executive) both;
     }
     .fila-titulo {
       display: flex;
@@ -55,6 +55,11 @@ import { Icon, IconName } from '../../icon/icon';
     }
     .icono {
       display: inline-flex;
+      padding: var(--space-2);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--accent-soft-strong) 0%, var(--bg-surface) 100%);
+      box-shadow: inset 0 1px 0 var(--edge-light), var(--shadow-sm);
       color: var(--brand-text);
     }
     h1 {
@@ -63,7 +68,7 @@ import { Icon, IconName } from '../../icon/icon';
       font-size: var(--text-3xl);
       font-weight: 800;
       line-height: 1.12;
-      letter-spacing: -0.035em;
+      letter-spacing: -0.03em;
       background: var(--heading-gradient);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;

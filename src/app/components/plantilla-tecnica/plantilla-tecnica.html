@@ -2,7 +2,7 @@
   <app-page-header titulo="RAIZALES" icono="wrench" subtitulo="Gestión de raizales técnicos" />
 
   <div class="main-layout">
-    <form [formGroup]="formulario" class="formulario" (ngSubmit)="generarTexto()" novalidate>
+    <form [formGroup]="formulario" class="formulario" appTilt (ngSubmit)="generarTexto()" novalidate>
       <fieldset class="grupo">
         <legend>Identificación</legend>
         <div class="fila-campos">
@@ -225,7 +225,7 @@
     </form>
 
     <!-- Área de Texto Generado -->
-    <div class="texto-generado-container" [attr.aria-busy]="generando()">
+    <div class="texto-generado-container" appTilt [attr.aria-busy]="generando()">
       @if (hayTexto()) {
         <div class="texto-generado anim-fade">
           <section class="seccion" aria-labelledby="descripcion-titulo">

@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { EquipoId } from '../../models/equipo';
 import { EquipoService } from '../../services/equipo';
+import { TiltDirective } from '../../directives/tilt';
 
 /**
  * Diálogo modal inicial "¿A qué equipo perteneces?". No se puede cerrar sin elegir:
@@ -16,6 +17,7 @@ import { EquipoService } from '../../services/equipo';
  */
 @Component({
   selector: 'app-selector-equipo',
+  imports: [TiltDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './selector-equipo.html',
   styleUrl: './selector-equipo.scss',

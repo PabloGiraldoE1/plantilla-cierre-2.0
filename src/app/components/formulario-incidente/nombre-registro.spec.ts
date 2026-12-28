@@ -16,9 +16,6 @@ function crear(equipoId: string) {
 }
 
 const VALORES = {
-  causaError: '6. Errores de la aplicación',
-  huRaizal: 'OTRO',
-  causaRaiz: 'Identificada',
   descripcionSolucion: 'Se reinició el servicio',
   nombre: 'Mi registro',
 };

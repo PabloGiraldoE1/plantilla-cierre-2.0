@@ -7,11 +7,12 @@
   justify-content: center;
   padding: var(--space-4);
   background:
-    radial-gradient(900px 500px at 15% 10%, var(--blob-1), transparent 60%),
-    radial-gradient(700px 480px at 90% 90%, var(--blob-3), transparent 60%), var(--scrim);
+    radial-gradient(900px 500px at 15% 10%, var(--aurora-1), transparent 60%),
+    radial-gradient(700px 480px at 90% 90%, var(--aurora-3), transparent 60%),
+    var(--scrim);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  animation: overlayIn var(--dur-slow) var(--ease-out) both;
+  animation: overlayIn var(--dur) var(--ease-executive) both;
 }
 
 .selector-dialog {
@@ -21,29 +22,26 @@
   max-height: 100%;
   overflow-y: auto;
   padding: var(--space-10);
-  // Glassmorphism sutil: superficie translucida con borde luminoso
+  // Glassmorphism ejecutivo con hairline especular superior
   background: var(--glass-bg);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
   color: var(--text-primary);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-xl);
-  animation: dialogIn 0.6s var(--ease-out) 0.05s both;
+  box-shadow:
+    inset 0 1px 0 var(--edge-light),
+    var(--shadow-xl);
+  animation: dialogIn var(--dur-slow) var(--ease-executive) 0.04s backwards;
 
-  // Barra superior de marca
+  // Hairline especular superior
   &::before {
     content: '';
     position: absolute;
     inset: 0 0 auto 0;
-    height: 5px;
-    background: linear-gradient(
-      90deg,
-      var(--color-indigo),
-      var(--color-cyan),
-      var(--color-sun),
-      var(--color-coral)
-    );
+    height: 1px;
+    background: var(--specular-line);
+    pointer-events: none;
   }
 
   @media (max-width: 600px) {
@@ -90,34 +88,27 @@
 
 .selector-opcion {
   position: relative;
-  // Tarjeta 3D: la perspectiva va en el propio transform (sin mover el area clicable de forma abrupta)
-  transform: perspective(900px) rotateX(0) rotateY(0) translateY(0);
-  transition: transform var(--dur) var(--ease-out);
-  animation: cardIn 0.55s var(--ease-out) both;
+  // Glare sutil al pasar el cursor (--mx / --my desde appTilt)
+  --mx: -999px;
+  --my: -999px;
+  --lift: 0px;
+  transform: translateY(var(--lift));
+  transition: transform var(--dur-fast) var(--ease-executive);
+  animation: cardIn var(--dur-slow) var(--ease-executive) both;
 
   &:nth-child(1) {
-    animation-delay: 0.15s;
+    animation-delay: 0.08s;
   }
   &:nth-child(2) {
-    animation-delay: 0.25s;
+    animation-delay: 0.14s;
   }
   &:nth-child(3) {
-    animation-delay: 0.35s;
+    animation-delay: 0.2s;
   }
 
   &:hover,
   &:focus-within {
-    transform: perspective(900px) rotateX(3deg) rotateY(-4deg) translateY(-6px);
-  }
-
-  &:nth-child(2):hover,
-  &:nth-child(2):focus-within {
-    transform: perspective(900px) rotateX(3deg) rotateY(0) translateY(-6px);
-  }
-
-  &:nth-child(3):hover,
-  &:nth-child(3):focus-within {
-    transform: perspective(900px) rotateX(3deg) rotateY(4deg) translateY(-6px);
+    --lift: -3px;
   }
 
   input {
@@ -136,8 +127,10 @@
     align-items: flex-end;
     min-height: 132px;
     padding: var(--space-5) var(--space-4) var(--space-4);
-    background: var(--bg-surface);
-    border: 2px solid var(--border-strong);
+    background:
+      radial-gradient(240px circle at var(--mx) var(--my), var(--glare), transparent 70%),
+      var(--bg-surface);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-lg);
     color: var(--text-primary);
     font-family: var(--font-heading);
@@ -146,110 +139,140 @@
     line-height: 1.25;
     cursor: pointer;
     overflow: hidden;
-    box-shadow: var(--shadow-md);
+    box-shadow:
+      inset 0 1px 0 var(--edge-light),
+      var(--shadow-slab);
     transition:
       border-color var(--dur-fast) var(--ease),
       background var(--dur-fast) var(--ease),
-      box-shadow var(--dur) var(--ease);
+      box-shadow var(--dur) var(--ease-executive);
 
-    // Banda de color superior (decorativa)
+    // Banda ejecutiva superior (tonos Cobalt / Indigo / Sapphire)
     &::before {
       content: '';
       position: absolute;
       inset: 0 0 auto 0;
-      height: 6px;
-      background: var(--brand-gradient);
+      height: 3px;
+      background: linear-gradient(90deg, var(--color-indigo), var(--color-navy-600));
     }
 
-    // Indicador de seleccion: circulo vacio, con marca de verificacion al elegir (no depende solo del color)
+    // Indicador de seleccion: anillo fino, con check refinado al elegir
     &::after {
       content: '';
       position: absolute;
       top: var(--space-4);
       right: var(--space-4);
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       border-radius: var(--radius-pill);
-      border: 2px solid var(--border-strong);
+      border: 1.5px solid var(--border-strong);
       background: var(--bg-surface);
       color: var(--on-brand);
       display: grid;
       place-items: center;
-      font-size: 14px;
-      font-weight: 800;
+      font-size: 12px;
+      font-weight: 700;
       transition:
         background var(--dur-fast) var(--ease),
-        border-color var(--dur-fast) var(--ease);
+        border-color var(--dur-fast) var(--ease),
+        box-shadow var(--dur-fast) var(--ease);
     }
   }
 
   &:nth-child(2) label::before {
-    background: linear-gradient(90deg, var(--color-cyan-dark), var(--color-sun));
+    background: linear-gradient(90deg, var(--color-navy-800), var(--color-indigo-lt));
   }
 
   &:nth-child(3) label::before {
-    background: linear-gradient(90deg, var(--color-indigo), var(--color-coral));
+    background: linear-gradient(90deg, var(--color-navy-600), var(--color-cyan));
   }
 
   input:hover:not(:checked) + label {
     border-color: var(--accent-border);
-    box-shadow: var(--shadow-lg);
+    box-shadow:
+      inset 0 1px 0 var(--edge-light),
+      var(--shadow-slab-up);
   }
 
   input:checked + label {
     border-color: var(--brand-solid);
-    background: var(--accent-soft-strong);
+    background:
+      radial-gradient(240px circle at var(--mx) var(--my), var(--glare), transparent 70%),
+      var(--accent-soft-strong);
     color: var(--brand-text);
     box-shadow:
-      var(--shadow-brand),
-      0 0 0 3px var(--ring-focus);
+      inset 0 1px 0 var(--edge-light),
+      0 0 0 1px var(--brand-solid),
+      0 0 0 4px var(--ring-focus),
+      var(--shadow-brand);
 
     &::after {
       content: '\2713';
       background: var(--brand-solid);
       border-color: var(--brand-solid);
+      box-shadow: var(--shadow-xs);
     }
   }
 
   input:focus-visible + label {
-    outline: 3px solid var(--border-focus);
-    outline-offset: 3px;
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
   }
 }
 
 .selector-continuar {
+  position: relative;
   width: 100%;
   padding: var(--space-4);
-  border: 0;
+  border: 1px solid var(--btn-primary-border);
   border-radius: var(--radius-md);
-  background: var(--brand-gradient);
+  background: var(--btn-primary-bg);
   color: var(--on-brand);
+  font-family: var(--font-body);
   font-size: var(--text-base);
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
-  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  box-shadow: var(--btn-primary-shadow);
   transition:
-    box-shadow var(--dur-fast) var(--ease),
-    transform var(--dur) var(--ease-out),
-    filter var(--dur-fast) var(--ease);
+    transform var(--dur-fast) var(--ease-executive),
+    box-shadow var(--dur) var(--ease-executive),
+    filter var(--dur) var(--ease);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--btn-sheen);
+    opacity: 0.85;
+    pointer-events: none;
+    transition: opacity var(--dur) var(--ease);
+  }
 
   &:hover {
-    box-shadow: var(--shadow-brand);
-    transform: translateY(-2px);
-    filter: brightness(1.08);
+    transform: translateY(-1px);
+    filter: brightness(1.04);
+    box-shadow: var(--btn-primary-shadow-hover);
+
+    &::after {
+      opacity: 1;
+    }
   }
 
   &:active {
-    transform: translateY(0) scale(0.99);
+    transform: translateY(1px);
+    filter: brightness(0.98);
+    box-shadow: var(--btn-primary-shadow-active);
+    transition-duration: var(--dur-instant);
   }
 
   &:focus-visible {
-    outline: 3px solid var(--border-focus);
-    outline-offset: 3px;
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
-// ---- Animaciones de entrada (fade + translate) ----
+// ---- Animaciones de entrada ejecutivas ----
 @keyframes overlayIn {
   from {
     opacity: 0;
@@ -262,7 +285,7 @@
 @keyframes dialogIn {
   from {
     opacity: 0;
-    transform: translateY(28px) scale(0.97);
+    transform: translateY(10px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -273,15 +296,15 @@
 @keyframes cardIn {
   from {
     opacity: 0;
-    translate: 0 20px;
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
-    translate: 0 0;
+    transform: translateY(0);
   }
 }
 
-// Movimiento reducido: sin animaciones ni inclinacion 3D
+// Movimiento reducido: sin animaciones ni desplazamientos
 @media (prefers-reduced-motion: reduce) {
   .selector-overlay,
   .selector-dialog,
@@ -290,10 +313,6 @@
   }
 
   .selector-opcion,
-  .selector-opcion:hover,
-  .selector-opcion:focus-within,
-  .selector-opcion:nth-child(n):hover,
-  .selector-opcion:nth-child(n):focus-within,
   .selector-continuar,
   .selector-continuar:hover,
   .selector-opcion label {

@@ -26,6 +26,7 @@ import { PageHeader } from '../ui/page-header/page-header';
 import { Toast, TipoToast } from '../ui/toast/toast';
 import { EstadoVacio } from '../ui/estado-vacio/estado-vacio';
 import { TooltipDirective } from '../../directives/tooltip';
+import { TiltDirective } from '../../directives/tilt';
 
 /** Minúsculas y sin tildes, para comparar en la búsqueda. */
 function normalizarBusqueda(texto: string): string {
@@ -34,7 +35,7 @@ function normalizarBusqueda(texto: string): string {
 
 @Component({
   selector: 'app-historial-incidentes',
-  imports: [FormsModule, Icon, PageHeader, Toast, EstadoVacio, TooltipDirective],
+  imports: [TiltDirective, FormsModule, Icon, PageHeader, Toast, EstadoVacio, TooltipDirective],
   templateUrl: './historial-incidentes.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './historial-incidentes.scss',
@@ -48,10 +49,16 @@ export class HistorialIncidentes implements OnInit, OnDestroy {
   private readonly injector = inject(Injector);
 
   readonly equipo = this.equipoService.equipo;
-  /** Equipos con interfaz unificada: sin Causa del Error / HU Raizal / Causa Raíz, con agrupador. */
-  readonly interfazSimple = computed(() => !!this.equipo().interfazSimple);
+  /** Los equipos sin pestaña de Agrupadores eligen el agrupador en la plantilla. */
+  readonly mostrarAgrupador = computed(() => !this.equipo().pestanaAgrupadores);
   readonly historial = signal<Incidente[]>([]);
   readonly filteredHistorial = signal<Incidente[]>([]);
+  /** Registros antiguos con Causa del Error / HU Raizal / Causa Raíz: sus columnas solo así. */
+  readonly mostrarClasificacion = computed(() =>
+    this.historial().some(
+      (i) => !!(i.causaError || i.huRaizal || i.huRaizalOtro || i.causaRaiz),
+    ),
+  );
   searchTerm: string = '';
   readonly longitudMaximaNombre = LONGITUD_MAXIMA_NOMBRE;
   /** Id del registro cuyo nombre se está editando (null: ninguno). */
@@ -111,9 +118,13 @@ export class HistorialIncidentes implements OnInit, OnDestroy {
 
   /** Solo lo que la tabla del equipo activo muestra (más el nombre), para evitar coincidencias invisibles. */
   private textosBuscables(inc: Incidente): string[] {
-    const propios = this.interfazSimple()
-      ? [inc.agrupador, inc.descripcionSolucion]
-      : [inc.causaError, inc.huRaizal, inc.huRaizalOtro, inc.causaRaiz, inc.descripcionSolucion];
+    const propios = [
+      inc.descripcionSolucion,
+      ...(this.mostrarAgrupador() ? [inc.agrupador] : []),
+      ...(this.mostrarClasificacion()
+        ? [inc.causaError, inc.huRaizal, inc.huRaizalOtro, inc.causaRaiz]
+        : []),
+    ];
     return [inc.nombre, this.formatearFecha(inc.fecha), ...propios].filter(
       (texto): texto is string => !!texto,
     );
@@ -196,17 +207,7 @@ export class HistorialIncidentes implements OnInit, OnDestroy {
   }
 
   copiarIncidente(incidente: Incidente): void {
-    const raizalTexto =
-      incidente.huRaizal === 'OTRO' && incidente.huRaizalOtro
-        ? incidente.huRaizalOtro
-        : incidente.huRaizal?.match(/^(\d+)/)
-          ? incidente.huRaizal.match(/^(\d+)/)![1]
-          : incidente.huRaizal || '';
-
-    const texto = construirPlantilla(this.interfazSimple(), {
-      causaError: incidente.causaError || '',
-      raizalTexto,
-      causaRaiz: incidente.causaRaiz || '',
+    const texto = construirPlantilla({
       descripcion: incidente.descripcionSolucion || '',
       confirmacionUsuario: incidente.confirmacionUsuario || '',
     });

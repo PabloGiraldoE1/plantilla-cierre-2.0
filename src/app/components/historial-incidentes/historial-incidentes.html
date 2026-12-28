@@ -5,12 +5,12 @@
     [subtitulo]="'Registro de incidentes guardados y sus datos de cierre · ' + equipo().nombre"
   >
     <div acciones class="stats-row">
-      <div class="stat-pill">
+      <div class="stat-pill" appTilt="10">
         <span class="stat-num">{{ historial().length }}</span>
         <span class="stat-lbl">Total registros</span>
       </div>
       @if (searchTerm) {
-        <div class="stat-pill stat-pill-filtered">
+        <div class="stat-pill stat-pill-filtered" appTilt="10">
           <span class="stat-num">{{ filteredHistorial().length }}</span>
           <span class="stat-lbl">Resultados</span>
         </div>
@@ -27,9 +27,10 @@
         [(ngModel)]="searchTerm"
         (input)="buscar()"
         [placeholder]="
-          interfazSimple()
-            ? 'Buscar por nombre, agrupador, descripción, fecha...'
-            : 'Buscar por nombre, causa, HU Raizal, descripción, fecha...'
+          'Buscar por nombre, descripción, fecha' +
+          (mostrarAgrupador() ? ', agrupador' : '') +
+          (mostrarClasificacion() ? ', causa, HU Raizal' : '') +
+          '...'
         "
         aria-label="Buscar en el historial"
         class="search-input"
@@ -66,10 +67,11 @@
           <tr>
             <th scope="col">Fecha</th>
             <th scope="col">Nombre</th>
-            @if (interfazSimple()) {
+            @if (mostrarAgrupador()) {
               <th scope="col">Agrupador</th>
-              <th scope="col">Descripción</th>
-            } @else {
+            }
+            <th scope="col">Descripción</th>
+            @if (mostrarClasificacion()) {
               <th scope="col">Causa del Error</th>
               <th scope="col">HU / Motivo</th>
               <th scope="col">Causa Raíz</th>
@@ -126,20 +128,21 @@
                   <span class="nombre-vacio">Sin nombre</span>
                 }
               </td>
-              @if (interfazSimple()) {
+              @if (mostrarAgrupador()) {
                 <td class="td-causa td-agrupador">
                   <span class="causa-text" [appTooltip]="incidente.agrupador || 'N/A'">{{
                     incidente.agrupador || 'N/A'
                   }}</span>
                 </td>
-                <td class="td-descripcion">
-                  <span
-                    class="causa-text"
-                    [appTooltip]="incidente.descripcionSolucion || 'N/A'"
-                    >{{ incidente.descripcionSolucion || 'N/A' }}</span
-                  >
-                </td>
-              } @else {
+              }
+              <td class="td-descripcion">
+                <span
+                  class="causa-text"
+                  [appTooltip]="incidente.descripcionSolucion || 'N/A'"
+                  >{{ incidente.descripcionSolucion || 'N/A' }}</span
+                >
+              </td>
+              @if (mostrarClasificacion()) {
                 <td class="td-causa">
                   <span class="causa-text" [appTooltip]="incidente.causaError || 'N/A'">{{
                     incidente.causaError || 'N/A'

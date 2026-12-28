@@ -41,27 +41,38 @@ describe('HistorialIncidentes', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('suscripción: tabla con Causa del Error, HU y Causa Raíz, sin agrupador', () => {
+  const cabeceras = (el: HTMLElement) =>
+    [...el.querySelectorAll('th')].map((th) => th.textContent?.trim());
+
+  it('suscripción: registros antiguos conservan Causa del Error, HU y Causa Raíz', () => {
     const el: HTMLElement = crear('suscripcion').nativeElement;
-    const cabeceras = [...el.querySelectorAll('th')].map((th) => th.textContent?.trim());
-    expect(cabeceras).toEqual([
+    expect(cabeceras(el)).toEqual([
       'Fecha',
       'Nombre',
+      'Descripción',
       'Causa del Error',
       'HU / Motivo',
       'Causa Raíz',
       'Operatividad',
       'Acciones',
     ]);
+    expect(el.querySelector('.td-hu')?.textContent).toContain('12345');
     expect(el.querySelector('.td-agrupador')).toBeNull();
+  });
+
+  it('suscripción: sin registros antiguos solo muestra descripción y operatividad', () => {
+    const nuevo: Incidente = { descripcionSolucion: 'Nuevo', confirmacionUsuario: 'Si' };
+    const el: HTMLElement = crear('suscripcion', [nuevo]).nativeElement;
+    expect(cabeceras(el)).toEqual(['Fecha', 'Nombre', 'Descripción', 'Operatividad', 'Acciones']);
   });
 
   it.each(['canales-masivos', 'canal-digital-venta'])(
     '%s: muestra agrupador y descripción, sin Causa/HU/Raíz',
     (equipo) => {
-      const el: HTMLElement = crear(equipo).nativeElement;
-      const cabeceras = [...el.querySelectorAll('th')].map((th) => th.textContent?.trim());
-      expect(cabeceras).toEqual([
+      const el: HTMLElement = crear(equipo, [
+        { ...INCIDENTE, causaError: '', huRaizal: '', causaRaiz: '' },
+      ]).nativeElement;
+      expect(cabeceras(el)).toEqual([
         'Fecha',
         'Nombre',
         'Agrupador',
@@ -76,25 +87,19 @@ describe('HistorialIncidentes', () => {
     },
   );
 
-  it('copiar en suscripción usa la plantilla completa', () => {
-    const f = crear('suscripcion');
-    f.componentInstance.copiarIncidente(f.componentInstance.historial()[0]);
-    const texto = escribir.mock.calls[0][0] as string;
-    expect(texto).toContain('* Causa del Error: Fallo de pago');
-    expect(texto).toContain('* HU Raizal / Mejora: 12345');
-    expect(texto).toContain('* Causa Raíz (Identificada/Sin Identificar): Identificada');
-  });
-
-  it('copiar en equipo simple solo incluye descripción y operatividad', () => {
-    const f = crear('canales-masivos');
-    f.componentInstance.copiarIncidente(f.componentInstance.historial()[0]);
-    const texto = escribir.mock.calls[0][0] as string;
-    expect(texto).toContain('* Descripción de Solución: Se reinició el servicio');
-    expect(texto).toContain('* Confirmar Operatividad del Usuario Afectado: Si');
-    expect(texto).not.toContain('Causa del Error');
-    expect(texto).not.toContain('HU Raizal');
-    expect(texto).not.toContain('Causa Raíz');
-  });
+  it.each(['suscripcion', 'canales-masivos'])(
+    '%s: copiar solo incluye descripción y operatividad',
+    (equipo) => {
+      const f = crear(equipo);
+      f.componentInstance.copiarIncidente(f.componentInstance.historial()[0]);
+      const texto = escribir.mock.calls[0][0] as string;
+      expect(texto).toContain('* Descripción de Solución: Se reinició el servicio');
+      expect(texto).toContain('* Confirmar Operatividad del Usuario Afectado: Si');
+      expect(texto).not.toContain('Causa del Error');
+      expect(texto).not.toContain('HU Raizal');
+      expect(texto).not.toContain('Causa Raíz');
+    },
+  );
 
   it('buscar filtra por agrupador', () => {
     const otro: Incidente = { ...INCIDENTE, agrupador: '616|Recargas', descripcionSolucion: 'x' };

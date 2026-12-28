@@ -3,457 +3,260 @@
     titulo="Plantilla cierre de incidentes"
     icono="clipboard"
     [subtitulo]="
-      interfazSimple()
-        ? tieneAgrupadores()
-          ? 'Elige el agrupador, describe la solución y copia el texto de cierre'
+      tieneAgrupadores()
+        ? 'Elige el agrupador, describe la solución y copia el texto de cierre'
+        : tieneRaizales()
+          ? 'Consulta la raizal, describe la solución y copia el texto de cierre'
           : 'Describe la solución y copia el texto de cierre'
-        : 'Completa los campos para generar el texto de cierre y registrar el incidente'
     "
   />
 
-  @if (interfazSimple()) {
-    <div class="consola" [class.consola-con-catalogo]="tieneAgrupadores()">
-      <!-- AGRUPADOR: catálogo + ticket elegido -->
-      @if (tieneAgrupadores()) {
-        <section class="panel-agrupador anim-rise" aria-labelledby="titulo-agrupador">
-          <h2 id="titulo-agrupador" class="panel-titulo">
-            <app-icon name="target" /> Agrupador
-            <span class="ui-badge">{{ agrupadoresFiltrados().length }} de {{ totalAgrupadores() }}</span>
-          </h2>
+  <div class="consola" [class.consola-con-catalogo]="tieneAgrupadores() || tieneRaizales()">
+    <!-- AGRUPADOR: catálogo + ticket elegido -->
+    @if (tieneAgrupadores()) {
+      <section class="panel-catalogo panel-agrupador anim-rise" appTilt aria-labelledby="titulo-agrupador">
+        <h2 id="titulo-agrupador" class="panel-titulo">
+          <app-icon name="target" /> Agrupador
+          <span class="ui-badge">{{ agrupadoresFiltrados().length }} de {{ totalAgrupadores() }}</span>
+        </h2>
 
-          @if (agrupadorSeleccionado(); as elegido) {
-            <div class="ticket anim-pop" aria-live="polite">
-              <span class="ticket-id" appTooltip="ID del agrupador">{{ elegido.id }}</span>
-              <span class="ticket-cuerpo">
-                <span class="ticket-nombre">{{ elegido.nombre }}</span>
-                <span class="ticket-texto">{{ agrupadorTexto() }}</span>
-              </span>
-              <span class="ticket-acciones">
-                <button
-                  type="button"
-                  class="btn btn-ghost btn-icon"
-                  (click)="copiarAgrupador()"
-                  aria-label="Copiar agrupador"
-                  appTooltip="Copiar agrupador"
-                >
-                  <app-icon name="clipboard" />
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-ghost btn-icon"
-                  (click)="quitarAgrupador()"
-                  aria-label="Quitar agrupador"
-                  appTooltip="Quitar agrupador"
-                >
-                  <app-icon name="x" />
-                </button>
-              </span>
-            </div>
-          } @else {
-            <div class="ticket ticket-vacio">
-              <app-icon name="tag" />
-              <span>Aún no eliges un agrupador. Es opcional.</span>
-            </div>
-          }
-
-          <div class="buscador-agrupador">
-            <app-icon class="buscador-icono" name="search" [size]="17" />
-            <input
-              type="search"
-              [value]="busquedaAgrupador()"
-              (input)="filtrarAgrupadores($event)"
-              aria-label="Buscar agrupador"
-              placeholder="Buscar por nombre o ID..."
-              autocomplete="off"
-            />
-          </div>
-
-          @if (agrupadoresFiltrados().length > 0) {
-            <ul class="lista-agrupadores" role="listbox" aria-label="Agrupadores disponibles">
-              @for (item of agrupadoresFiltrados(); track item.nombre) {
-                <li role="presentation">
-                  <button
-                    type="button"
-                    role="option"
-                    [attr.aria-selected]="item === agrupadorSeleccionado()"
-                    class="agrupador-item"
-                    [class.activo]="item === agrupadorSeleccionado()"
-                    (click)="seleccionarAgrupador(item)"
-                  >
-                    <span class="agrupador-id">{{ item.id }}</span>
-                    <span class="agrupador-nombre">{{ item.nombre }}</span>
-                    @if (item === agrupadorSeleccionado()) {
-                      <app-icon name="check-circle" [size]="16" />
-                    }
-                  </button>
-                </li>
-              }
-            </ul>
-          } @else {
-            <app-estado-vacio
-              icono="search"
-              titulo="Sin resultados"
-              descripcion="Prueba con otra palabra del nombre o con el ID."
-            />
-          }
-        </section>
-      }
-
-      <!-- SOLUCIÓN -->
-      <form
-        class="form-section panel-cierre anim-rise"
-        [formGroup]="formulario"
-        autocomplete="off"
-      >
-        <h2 class="panel-titulo"><app-icon name="check-circle" /> Solución</h2>
-
-        <div class="form-group ui-field">
-          <label for="descripcionSolucion">
-            Descripción de la Solución <span class="required">*</span>
-          </label>
-          <textarea
-            id="descripcionSolucion"
-            formControlName="descripcionSolucion"
-            rows="7"
-            [class.invalid]="isFieldInvalid('descripcionSolucion')"
-            placeholder="Describe la solución aplicada..."
-            aria-describedby="aviso-privacidad-ia"
-          ></textarea>
-          @if (isFieldInvalid('descripcionSolucion')) {
-            <span class="error">Campo obligatorio</span>
-          }
-          <span class="field-hint">
-            <app-icon name="bulb" />
-            El mensaje de cierre se agrega automáticamente.
-          </span>
-          <span class="field-hint" id="aviso-privacidad-ia">
-            <app-icon name="info" />
-            El texto se envía a un servicio de IA para mejorarlo; no incluyas datos personales.
-          </span>
-        </div>
-
-        <fieldset class="operatividad">
-          <legend>Confirmar Operatividad del Usuario Afectado</legend>
-          <div class="segmentado">
-            <label class="segmento">
-              <input type="radio" formControlName="confirmacionUsuario" value="Si" />
-              <span><app-icon name="check-circle" [size]="16" /> Sí</span>
-            </label>
-            <label class="segmento segmento-no">
-              <input type="radio" formControlName="confirmacionUsuario" value="No" />
-              <span><app-icon name="x-circle" [size]="16" /> No</span>
-            </label>
-          </div>
-        </fieldset>
-
-        <div class="form-group ui-field campo-nombre">
-          <label for="nombre">Nombre del registro (opcional)</label>
-          <input
-            type="text"
-            id="nombre"
-            formControlName="nombre"
-            [attr.maxlength]="longitudMaximaNombre"
-            placeholder="Para encontrarlo luego en el historial"
-            aria-describedby="ayuda-nombre"
-          />
-          <span class="field-hint" id="ayuda-nombre">
-            <app-icon name="tag" />
-            Solo se guarda en el historial; no aparece en el texto generado.
-          </span>
-        </div>
-
-        <div class="button-group">
-          <button
-            type="button"
-            class="btn btn-primary"
-            [disabled]="generandoTexto()"
-            (click)="generarTexto()"
-          >
-            <app-icon name="file-text" />
-            {{ generandoTexto() ? 'Mejorando con IA…' : 'Generar Texto' }}
-          </button>
-          <button type="button" class="btn btn-success" (click)="guardarIncidente()">
-            <app-icon name="save" /> Guardar
-          </button>
-          <button type="button" class="btn btn-secondary" (click)="limpiarFormulario()">
-            <app-icon name="eraser" /> Limpiar
-          </button>
-        </div>
-      </form>
-
-      <!-- VISTA PREVIA -->
-      <section class="result-section anim-rise" aria-labelledby="titulo-resultado">
-        <h2 id="titulo-resultado"><app-icon name="file-text" /> TEXTO GENERADO</h2>
-        @if (textoGenerado) {
-          <div class="resultado" role="region" aria-label="Texto generado" tabindex="0">
-            {{ textoGenerado }}
-          </div>
-        } @else {
-          <app-estado-vacio
-            class="resultado empty"
-            icono="file-text"
-            titulo="El texto generado aparecerá aquí..."
-          />
-        }
-        <button
-          type="button"
-          class="btn btn-primary full-width"
-          (click)="copiarAlPortapapeles()"
-          [disabled]="!textoGenerado"
-        >
-          <app-icon name="clipboard" /> Copiar al Portapapeles
-        </button>
-      </section>
-    </div>
-  } @else {
-  <div class="main-content">
-    <!-- FORMULARIO -->
-    <div class="form-section anim-rise">
-      <form [formGroup]="formulario" autocomplete="off">
-        <!-- Clasificación del Incidente -->
-        <fieldset class="fieldset">
-          <legend><app-icon name="folder" /> Clasificación del Incidente</legend>
-
-          <!-- Causa del Error -->
-          <div class="form-group ui-field">
-            <label for="causaError">Causa del Error <span class="required">*</span></label>
-            <select
-              id="causaError"
-              formControlName="causaError"
-              [class.invalid]="isFieldInvalid('causaError')"
-            >
-              <option value="">-- Seleccione --</option>
-              @for (causa of causasError; track causa) {
-                <option [value]="causa.value">
-                  {{ causa.label }}
-                </option>
-              }
-            </select>
-            @if (isFieldInvalid('causaError')) {
-              <span class="error">Campo obligatorio</span>
-            }
-          </div>
-
-          <!-- Causa Raíz -->
-          <div class="form-group ui-field">
-            <label for="causaRaiz"
-              >Causa Raíz (Identificada/Sin Identificar) <span class="required">*</span></label
-            >
-            <select
-              id="causaRaiz"
-              formControlName="causaRaiz"
-              [class.invalid]="isFieldInvalid('causaRaiz')"
-            >
-              <option value="">-- Seleccione --</option>
-              @for (causa of causasRaiz; track causa) {
-                <option [value]="causa">{{ causa }}</option>
-              }
-            </select>
-            @if (isFieldInvalid('causaRaiz')) {
-              <span class="error">Campo obligatorio</span>
-            }
-          </div>
-
-          <!-- HU Raizal / Mejora (ancho completo) -->
-          <div class="form-group ui-field ancho-total">
-            <label for="huRaizal">
-              HU Raizal / Mejora <span class="required">*</span>
-              <span class="field-note">Solo del listado o OTRO</span>
-            </label>
-            <div class="raizal-input-wrapper">
-              <input
-                type="text"
-                id="huRaizal"
-                [value]="busquedaRaizal()"
-                (input)="filtrarRaizales($event)"
-                (blur)="ocultarSugerenciasRaizal()"
-                placeholder="Buscar raizal o escribe OTRO..."
-                [class.invalid]="isFieldInvalid('huRaizal')"
-                [class.raizal-seleccionada]="raizalSeleccionada()"
-                role="combobox"
-                aria-autocomplete="list"
-                aria-controls="sugerencias-raizal"
-                [attr.aria-expanded]="mostrarSugerenciasRaizal()"
-                autocomplete="off"
-              />
+        @if (agrupadorSeleccionado(); as elegido) {
+          <div class="ticket anim-pop" aria-live="polite">
+            <span class="ticket-id" appTooltip="ID del agrupador">{{ elegido.id }}</span>
+            <span class="ticket-cuerpo">
+              <span class="ticket-nombre">{{ elegido.nombre }}</span>
+              <span class="ticket-texto">{{ agrupadorTexto() }}</span>
+            </span>
+            <span class="ticket-acciones">
               <button
                 type="button"
-                class="btn btn-ghost btn-ver-raizales"
-                (click)="abrirModalRaizales()"
-                appTooltip="Ver listado completo"
+                class="btn btn-ghost btn-icon"
+                (click)="copiarAgrupador()"
+                aria-label="Copiar agrupador"
+                appTooltip="Copiar agrupador"
               >
-                <app-icon name="clipboard" /> Ver
+                <app-icon name="clipboard" />
               </button>
-
-              <!-- Sugerencias -->
-              @if (mostrarSugerenciasRaizal()) {
-                <ul class="ui-dropdown sugerencias-raizal" id="sugerencias-raizal" role="listbox">
-                  @for (raizal of sugerenciasRaizal(); track raizal) {
-                    <li role="presentation">
-                      <button
-                        type="button"
-                        role="option"
-                        [attr.aria-selected]="raizal.numero_historia === raizalSeleccionada()"
-                        class="sugerencia-raizal-item"
-                        (mousedown)="$event.preventDefault()"
-                        (click)="seleccionarRaizal(raizal)"
-                      >
-                        <strong>{{ raizal.numero_historia }}</strong> — {{ raizal.descripcion }}
-                      </button>
-                    </li>
-                  }
-                  <li role="presentation">
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected="false"
-                      class="sugerencia-raizal-otro"
-                      (mousedown)="$event.preventDefault()"
-                      (click)="seleccionarOtro()"
-                    >
-                      <app-icon name="plus" /> <strong>OTRO / No existe raizal</strong>
-                    </button>
-                  </li>
-                </ul>
-              }
-            </div>
-
-            @if (sinRaizales()) {
-              <app-estado-vacio
-                class="aviso-vacio"
-                icono="info"
-                [titulo]="'Sin raizales configurados para ' + equipo().nombre"
-                descripcion="Se agregarán próximamente. Puedes escribir OTRO para registrar el motivo manualmente."
-                [anunciar]="true"
-              />
-            }
-
-            <!-- Campo OTRO: prefijo fijo + sufijo editable -->
-            @if (mostrarCampoOtro()) {
-              <div class="campo-otro anim-fade">
-                <label [attr.for]="esCapacitacion() ? null : 'sufijoCampoOtro'"
-                  >Motivo / Causa del error en la aplicación <span class="required">*</span></label
-                >
-                <!-- MODO CAPACITACIÓN: valor completo readonly -->
-                @if (esCapacitacion()) {
-                  <div class="valor-readonly">
-                    <span class="valor-check"><app-icon name="check-circle" /></span>
-                    <span>{{ prefijoCampoOtro() }}</span>
-                  </div>
-                }
-                <!-- MODO FALLA: prefijo fijo + input libre -->
-                @if (!esCapacitacion()) {
-                  <div class="prefijo-wrapper">
-                    <span class="prefijo-badge" appTooltip="Este texto no puede modificarse">
-                      {{ prefijoCampoOtro() }}
-                    </span>
-                    <input
-                      type="text"
-                      id="sufijoCampoOtro"
-                      class="sufijo-input"
-                      [(ngModel)]="sufijoCampoOtro"
-                      [ngModelOptions]="{ standalone: true }"
-                      (ngModelChange)="onSufijoChange()"
-                      aria-label="Complemento del motivo o causa del error"
-                      placeholder="Ej: Firma, Expedición..."
-                      maxlength="60"
-                      autocomplete="off"
-                    />
-                  </div>
-                }
-                @if (!esCapacitacion()) {
-                  <div class="char-counter">
-                    {{ sufijoCampoOtro.length }}/60 caracteres adicionales
-                  </div>
-                }
-              </div>
-            }
-
-            @if (isFieldInvalid('huRaizal') && !mostrarCampoOtro()) {
-              <span class="error">Campo obligatorio</span>
-            }
-          </div>
-        </fieldset>
-
-        <!-- Solución -->
-        <fieldset class="fieldset">
-          <legend><app-icon name="check-circle" /> Solución</legend>
-
-          <div class="form-group ui-field ancho-total">
-            <label for="descripcionSolucion">
-              Descripción de la Solución <span class="required">*</span>
-            </label>
-            <textarea
-              id="descripcionSolucion"
-              formControlName="descripcionSolucion"
-              rows="5"
-              [class.invalid]="isFieldInvalid('descripcionSolucion')"
-              placeholder="Describe la solución aplicada..."
-              aria-describedby="aviso-privacidad-ia"
-            ></textarea>
-            @if (isFieldInvalid('descripcionSolucion')) {
-              <span class="error">Campo obligatorio</span>
-            }
-
-            <span class="field-hint">
-              <app-icon name="bulb" />
-              El mensaje de cierre se agrega automáticamente.
-            </span>
-            <span class="field-hint" id="aviso-privacidad-ia">
-              <app-icon name="info" />
-              El texto se envía a un servicio de IA para mejorarlo; no incluyas datos personales.
+              <button
+                type="button"
+                class="btn btn-ghost btn-icon"
+                (click)="quitarAgrupador()"
+                aria-label="Quitar agrupador"
+                appTooltip="Quitar agrupador"
+              >
+                <app-icon name="x" />
+              </button>
             </span>
           </div>
-
-          <div class="form-group ui-field">
-            <label for="confirmacionUsuario">Confirmar Operatividad del Usuario Afectado</label>
-            <select id="confirmacionUsuario" formControlName="confirmacionUsuario">
-              <option value="Si">Sí</option>
-              <option value="No">No</option>
-            </select>
-          </div>
-        </fieldset>
-
-        <div class="form-group ui-field campo-nombre">
-          <label for="nombre">Nombre del registro (opcional)</label>
-          <input
-            type="text"
-            id="nombre"
-            formControlName="nombre"
-            [attr.maxlength]="longitudMaximaNombre"
-            placeholder="Para encontrarlo luego en el historial"
-            aria-describedby="ayuda-nombre"
-          />
-          <span class="field-hint" id="ayuda-nombre">
+        } @else {
+          <div class="ticket ticket-vacio">
             <app-icon name="tag" />
-            Solo se guarda en el historial; no aparece en el texto generado.
-          </span>
+            <span>Aún no eliges un agrupador. Es opcional.</span>
+          </div>
+        }
+
+        <div class="buscador-catalogo">
+          <app-icon class="buscador-icono" name="search" [size]="17" />
+          <input
+            type="search"
+            [value]="busquedaAgrupador()"
+            (input)="filtrarAgrupadores($event)"
+            aria-label="Buscar agrupador"
+            placeholder="Buscar por nombre o ID..."
+            autocomplete="off"
+          />
         </div>
 
-        <!-- Botones (barra fija al pie de la tarjeta) -->
-        <div class="button-group">
-          <button
-            type="button"
-            class="btn btn-primary"
-            [disabled]="generandoTexto()"
-            (click)="generarTexto()"
+        @if (agrupadoresFiltrados().length > 0) {
+          <ul class="lista-catalogo lista-agrupadores" role="listbox" aria-label="Agrupadores disponibles">
+            @for (item of agrupadoresFiltrados(); track item.nombre) {
+              <li role="presentation">
+                <button
+                  type="button"
+                  role="option"
+                  [attr.aria-selected]="item === agrupadorSeleccionado()"
+                  class="agrupador-item"
+                  [class.activo]="item === agrupadorSeleccionado()"
+                  (click)="seleccionarAgrupador(item)"
+                >
+                  <span class="agrupador-id">{{ item.id }}</span>
+                  <span class="agrupador-nombre">{{ item.nombre }}</span>
+                  @if (item === agrupadorSeleccionado()) {
+                    <app-icon name="check-circle" [size]="16" />
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <app-estado-vacio
+            icono="search"
+            titulo="Sin resultados"
+            descripcion="Prueba con otra palabra del nombre o con el ID."
+          />
+        }
+      </section>
+    }
+
+    <!-- RAIZALES: lista de consulta para el cierre -->
+    @if (tieneRaizales()) {
+      <section class="panel-catalogo panel-raizales anim-rise" appTilt aria-labelledby="titulo-raizales">
+        <h2 id="titulo-raizales" class="panel-titulo">
+          <app-icon name="wrench" /> Raizales
+          <span class="ui-badge"
+            >{{ raizalesFiltradas().length }} de {{ raizalesDisponibles().length }}</span
           >
-            <app-icon name="file-text" />
-            {{ generandoTexto() ? 'Mejorando con IA…' : 'Generar Texto' }}
-          </button>
-          <button type="button" class="btn btn-success" (click)="guardarIncidente()">
-            <app-icon name="save" /> Guardar
-          </button>
-          <button type="button" class="btn btn-secondary" (click)="limpiarFormulario()">
-            <app-icon name="eraser" /> Limpiar
-          </button>
-        </div>
-      </form>
-    </div>
+        </h2>
 
-    <!-- RESULTADO -->
-    <div class="result-section anim-rise">
-      <h2><app-icon name="file-text" /> TEXTO GENERADO</h2>
+        <div class="aviso-bmc" role="note">
+          <app-icon class="aviso-bmc-icono" name="alert" [size]="20" />
+          <div class="aviso-bmc-cuerpo">
+            <p class="aviso-bmc-texto">
+              Coloca la raizal en el campo Raizal de BMC y coloca el External Ticket
+            </p>
+            <a class="aviso-bmc-enlace" routerLink="/agrupadores">
+              <app-icon name="link" [size]="14" /> Generar External Ticket
+            </a>
+          </div>
+        </div>
+
+        <div class="buscador-catalogo">
+          <app-icon class="buscador-icono" name="search" [size]="17" />
+          <input
+            type="search"
+            [value]="busquedaRaizal()"
+            (input)="filtrarRaizales($event)"
+            aria-label="Buscar raizal"
+            placeholder="Buscar número o texto..."
+            autocomplete="off"
+          />
+        </div>
+
+        @if (raizalesFiltradas().length > 0) {
+          <div class="raizal-encabezado" aria-hidden="true">
+            <span>HU</span>
+            <span>Motivo</span>
+          </div>
+          <ul class="lista-catalogo lista-raizales" aria-label="Raizales disponibles">
+            @for (raizal of raizalesFiltradas(); track raizal) {
+              <li>
+                <button
+                  type="button"
+                  class="raizal-item"
+                  [class.activo]="raizal.numero_historia === raizalCopiada()"
+                  (click)="copiarRaizal(raizal)"
+                  [attr.aria-label]="
+                    'Copiar HU ' + raizal.numero_historia + '. Motivo: ' + raizal.descripcion
+                  "
+                >
+                  <span class="raizal-numero">{{ raizal.numero_historia }}</span>
+                  <span class="raizal-motivo">{{ raizal.descripcion }}</span>
+                  <app-icon
+                    class="raizal-copiar"
+                    [name]="
+                      raizal.numero_historia === raizalCopiada() ? 'check-circle' : 'clipboard'
+                    "
+                    [size]="16"
+                  />
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <app-estado-vacio
+            icono="search"
+            titulo="Sin resultados"
+            descripcion="Prueba con otra palabra de la descripción o con el número."
+          />
+        }
+      </section>
+    }
+
+    <!-- SOLUCIÓN -->
+    <form
+      class="form-section panel-cierre anim-rise" appTilt
+      [formGroup]="formulario"
+      autocomplete="off"
+    >
+      <h2 class="panel-titulo"><app-icon name="check-circle" /> Solución</h2>
+
+      <div class="form-group ui-field">
+        <label for="descripcionSolucion">
+          Descripción de la Solución <span class="required">*</span>
+        </label>
+        <textarea
+          id="descripcionSolucion"
+          formControlName="descripcionSolucion"
+          rows="7"
+          [class.invalid]="isFieldInvalid('descripcionSolucion')"
+          placeholder="Describe la solución aplicada..."
+          aria-describedby="aviso-privacidad-ia"
+        ></textarea>
+        @if (isFieldInvalid('descripcionSolucion')) {
+          <span class="error">Campo obligatorio</span>
+        }
+        <span class="field-hint">
+          <app-icon name="bulb" />
+          El mensaje de cierre se agrega automáticamente.
+        </span>
+        <span class="field-hint" id="aviso-privacidad-ia">
+          <app-icon name="info" />
+          El texto se envía a un servicio de IA para mejorarlo; no incluyas datos personales.
+        </span>
+      </div>
+
+      <fieldset class="operatividad">
+        <legend>Confirmar Operatividad del Usuario Afectado</legend>
+        <div class="segmentado">
+          <label class="segmento">
+            <input type="radio" formControlName="confirmacionUsuario" value="Si" />
+            <span><app-icon name="check-circle" [size]="16" /> Sí</span>
+          </label>
+          <label class="segmento segmento-no">
+            <input type="radio" formControlName="confirmacionUsuario" value="No" />
+            <span><app-icon name="x-circle" [size]="16" /> No</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="form-group ui-field campo-nombre">
+        <label for="nombre">Nombre del registro (opcional)</label>
+        <input
+          type="text"
+          id="nombre"
+          formControlName="nombre"
+          [attr.maxlength]="longitudMaximaNombre"
+          placeholder="Para encontrarlo luego en el historial"
+          aria-describedby="ayuda-nombre"
+        />
+        <span class="field-hint" id="ayuda-nombre">
+          <app-icon name="tag" />
+          Solo se guarda en el historial; no aparece en el texto generado.
+        </span>
+      </div>
+
+      <div class="button-group">
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="generandoTexto()"
+          (click)="generarTexto()"
+        >
+          <app-icon name="file-text" />
+          {{ generandoTexto() ? 'Mejorando con IA…' : 'Generar Texto' }}
+        </button>
+        <button type="button" class="btn btn-success" (click)="guardarIncidente()">
+          <app-icon name="save" /> Guardar
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="limpiarFormulario()">
+          <app-icon name="eraser" /> Limpiar
+        </button>
+      </div>
+    </form>
+
+    <!-- VISTA PREVIA -->
+    <section class="result-section anim-rise" appTilt aria-labelledby="titulo-resultado">
+      <h2 id="titulo-resultado"><app-icon name="file-text" /> TEXTO GENERADO</h2>
       @if (textoGenerado) {
         <div class="resultado" role="region" aria-label="Texto generado" tabindex="0">
           {{ textoGenerado }}
@@ -473,210 +276,9 @@
       >
         <app-icon name="clipboard" /> Copiar al Portapapeles
       </button>
-    </div>
+    </section>
   </div>
-  }
 </div>
 
 <!-- Toast -->
 <app-toast [mensaje]="toastMessage" [visible]="mostrarToast" [tipo]="tipoToast" />
-
-<!-- Modal: ¿Es capacitación? -->
-@if (mostrarModalCapacitacion()) {
-  <app-dialogo
-    titulo="¿El incidente es de Capacitación?"
-    icono="help"
-    tono="aviso"
-    ancho="md"
-    [cerrable]="false"
-  >
-    <p class="modal-question">
-      ¿Este incidente corresponde a un caso de <strong>capacitación de usuario</strong>?
-    </p>
-    <p class="modal-sub">
-      Tu respuesta define el mensaje predeterminado en el campo "Motivo / Causa del error".
-    </p>
-    <button pie type="button" class="btn btn-success" (click)="confirmarCapacitacion(true)">
-      <app-icon name="check-circle" /> Sí, es Capacitación
-    </button>
-    <button pie type="button" class="btn btn-danger" (click)="confirmarCapacitacion(false)">
-      <app-icon name="x-circle" /> No, es Falla Técnica
-    </button>
-  </app-dialogo>
-}
-
-<!-- Modal: Azure DevOps -->
-@if (mostrarModalAzureDevops()) {
-  <app-dialogo
-    titulo="Recordatorio Azure DevOps"
-    icono="info"
-    ancho="md"
-    (cerrar)="cerrarModalAzureDevops()"
-  >
-    <div class="azure-reminder">
-      <div class="azure-hu-badge">HU — {{ raizalParaAzure() }}</div>
-      <p class="azure-message">
-        Recuerda asociar el incidente a la HU <strong>{{ raizalParaAzure() }}</strong> en
-        <strong>Azure DevOps</strong>.
-      </p>
-      <p class="azure-sub">
-        Si no tienes acceso, apóyate con un compañero o solicita acceso a tu líder.
-      </p>
-    </div>
-    <button pie type="button" class="btn btn-primary" (click)="cerrarModalAzureDevops()">
-      <app-icon name="check-circle" /> Entendido
-    </button>
-  </app-dialogo>
-}
-
-<!-- Modal: Listado de Raizales -->
-@if (mostrarModalRaizales()) {
-  <app-dialogo
-    titulo="Listado de HU Raizales"
-    icono="clipboard"
-    ancho="lg"
-    (cerrar)="cerrarModalRaizales()"
-  >
-    @let orden = ordenModalRaizales();
-    <div class="raizales-barra">
-      <div class="raizales-buscador-wrapper">
-        <app-icon class="raizales-buscador-icono" name="search" [size]="17" />
-        <input
-          type="text"
-          class="raizales-buscador"
-          [value]="filtroModalRaizales()"
-          (input)="filtrarModalRaizales($event)"
-          aria-label="Buscar raizal"
-          placeholder="Buscar por número o descripción..."
-        />
-      </div>
-      <span class="ui-badge"
-        >{{ raizalesModal().length }} de {{ raizalesDisponibles().length }}</span
-      >
-    </div>
-    @if (raizalesModal().length > 0) {
-      <div class="raizales-table-wrapper">
-        <table class="raizales-table">
-          <thead>
-            <tr>
-              <th
-                scope="col"
-                [class.th-activa]="orden.col === 'numero'"
-                [attr.aria-sort]="
-                  orden.col === 'numero' ? (orden.dir === 1 ? 'ascending' : 'descending') : 'none'
-                "
-              >
-                <button type="button" class="th-boton" (click)="ordenarModalRaizalesPor('numero')">
-                  Número
-                  @if (orden.col === 'numero') {
-                    <app-icon
-                      class="th-arrow"
-                      [name]="orden.dir === 1 ? 'chevron-up' : 'chevron-down'"
-                      [size]="14"
-                    />
-                  }
-                </button>
-              </th>
-              <th
-                scope="col"
-                class="th-tipo"
-                [class.th-activa]="orden.col === 'tipo'"
-                [attr.aria-sort]="
-                  orden.col === 'tipo' ? (orden.dir === 1 ? 'ascending' : 'descending') : 'none'
-                "
-              >
-                <button type="button" class="th-boton" (click)="ordenarModalRaizalesPor('tipo')">
-                  Tipo
-                  @if (orden.col === 'tipo') {
-                    <app-icon
-                      class="th-arrow"
-                      [name]="orden.dir === 1 ? 'chevron-up' : 'chevron-down'"
-                      [size]="14"
-                    />
-                  }
-                </button>
-              </th>
-              <th
-                scope="col"
-                [class.th-activa]="orden.col === 'descripcion'"
-                [attr.aria-sort]="
-                  orden.col === 'descripcion'
-                    ? orden.dir === 1
-                      ? 'ascending'
-                      : 'descending'
-                    : 'none'
-                "
-              >
-                <button
-                  type="button"
-                  class="th-boton"
-                  (click)="ordenarModalRaizalesPor('descripcion')"
-                >
-                  Descripción
-                  @if (orden.col === 'descripcion') {
-                    <app-icon
-                      class="th-arrow"
-                      [name]="orden.dir === 1 ? 'chevron-up' : 'chevron-down'"
-                      [size]="14"
-                    />
-                  }
-                </button>
-              </th>
-              <th
-                scope="col"
-                class="th-uso"
-                [class.th-activa]="orden.col === 'uso'"
-                [attr.aria-sort]="
-                  orden.col === 'uso' ? (orden.dir === 1 ? 'ascending' : 'descending') : 'none'
-                "
-              >
-                <button type="button" class="th-boton" (click)="ordenarModalRaizalesPor('uso')">
-                  Usos
-                  @if (orden.col === 'uso') {
-                    <app-icon
-                      class="th-arrow"
-                      [name]="orden.dir === 1 ? 'chevron-up' : 'chevron-down'"
-                      [size]="14"
-                    />
-                  }
-                </button>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (raizal of raizalesModal(); track raizal) {
-              <tr
-                class="raizal-row"
-                tabindex="0"
-                role="button"
-                [attr.aria-label]="'Seleccionar raizal ' + raizal.numero_historia"
-                (click)="seleccionarRaizal(raizal); cerrarModalRaizales()"
-                (keydown.enter)="seleccionarRaizal(raizal); cerrarModalRaizales()"
-                (keydown.space)="seleccionarRaizal(raizal); cerrarModalRaizales()"
-              >
-                <td class="td-numero">{{ raizal.numero_historia }}</td>
-                <td class="td-tipo">
-                  <span class="ui-badge">{{ raizal.tipo }}</span>
-                </td>
-                <td class="td-desc">{{ raizal.descripcion }}</td>
-                <td class="td-uso">{{ raizal.usado_contador || '—' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-    @if (raizalesModal().length === 0) {
-      @if (sinRaizales()) {
-        <app-estado-vacio
-          icono="info"
-          [titulo]="'Sin raizales configurados para ' + equipo().nombre"
-          descripcion="Se agregarán próximamente."
-          [anunciar]="true"
-        />
-      } @else {
-        <app-estado-vacio icono="search" titulo="Sin resultados para tu búsqueda." />
-      }
-    }
-  </app-dialogo>
-}

@@ -40,24 +40,30 @@ const ICONOS: Record<TipoToast, IconName> = {
       gap: var(--space-3);
       max-width: min(420px, calc(100vw - 2 * var(--space-6)));
       padding: var(--space-3) var(--space-4);
+      border: 1px solid var(--glass-border);
+      border-left: 3px solid var(--toast-acento);
       border-radius: var(--radius-md);
-      border-left: 4px solid var(--toast-acento);
-      background: var(--bg-inverse);
-      color: var(--on-inverse);
-      box-shadow: var(--shadow-lg);
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px) saturate(140%);
+      -webkit-backdrop-filter: blur(12px) saturate(140%);
+      color: var(--text-primary);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      box-shadow: inset 0 1px 0 var(--edge-light), var(--shadow-xl);
+      transform-origin: bottom center;
       opacity: 0;
       visibility: hidden;
-      transform: translateY(12px);
+      transform: translateY(12px) scale(0.97);
       pointer-events: none;
       transition:
-        opacity var(--dur) var(--ease-out),
-        transform var(--dur) var(--ease-out),
+        opacity var(--dur) var(--ease-executive),
+        transform var(--dur) var(--ease-executive),
         visibility 0s linear var(--dur);
     }
     .toast.show {
       opacity: 1;
       visibility: visible;
-      transform: translateY(0);
+      transform: translateY(0) scale(1);
       pointer-events: auto;
       transition-delay: 0s;
     }
@@ -79,7 +85,7 @@ const ICONOS: Record<TipoToast, IconName> = {
       --toast-acento: var(--color-rose);
     }
     .tipo-info {
-      --toast-acento: var(--color-cyan-lt);
+      --toast-acento: var(--color-cyan);
     }
     @media (prefers-reduced-motion: reduce) {
       .toast {

@@ -3,29 +3,13 @@ export const MENSAJE_CIERRE =
 
 /** Valores del formulario que intervienen en la plantilla de cierre. */
 export interface DatosPlantilla {
-  causaError: string;
-  raizalTexto: string;
-  causaRaiz: string;
   descripcion: string;
   confirmacionUsuario: string;
 }
 
-/**
- * Arma el texto de cierre. Suscripción conserva la plantilla completa; los equipos con
- * interfaz unificada solo incluyen Descripción, mensaje de cierre y Operatividad.
- */
-export function construirPlantilla(interfazSimple: boolean, d: DatosPlantilla): string {
-  if (interfazSimple) {
-    return `* Descripción de Solución: ${d.descripcion}
-
-${MENSAJE_CIERRE}
-
-* Confirmar Operatividad del Usuario Afectado: ${d.confirmacionUsuario}`.trim();
-  }
-  return `* Causa del Error: ${d.causaError}
-* HU Raizal / Mejora: ${d.raizalTexto}
-* Causa Raíz (Identificada/Sin Identificar): ${d.causaRaiz}
-* Descripción de Solución: ${d.descripcion}
+/** Arma el texto de cierre, igual para todos los equipos. */
+export function construirPlantilla(d: DatosPlantilla): string {
+  return `* Descripción de Solución: ${d.descripcion}
 
 ${MENSAJE_CIERRE}
 

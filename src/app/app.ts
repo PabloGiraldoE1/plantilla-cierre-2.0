@@ -46,17 +46,17 @@ export class App {
     { ruta: '/historial', icono: 'chart', texto: 'Historial' },
   ] as const;
 
-  /** Equipos con interfaz unificada no muestran la pestaña Agrupadores (va dentro de la plantilla). */
+  /** La pestaña Agrupadores solo se muestra a los equipos que la tienen. */
   readonly enlaces = computed(() =>
     this.todosLosEnlaces.filter(
-      (e) => !(this.equipo().interfazSimple && e.ruta === '/agrupadores'),
+      (e) => e.ruta !== '/agrupadores' || this.equipo().pestanaAgrupadores,
     ),
   );
 
   constructor() {
-    // Si se cambia a un equipo unificado estando en /agrupadores, se vuelve a la plantilla.
+    // Si se cambia a un equipo sin pestaña de Agrupadores estando en /agrupadores, se vuelve a la plantilla.
     effect(() => {
-      if (this.equipo().interfazSimple && this.router.url.startsWith('/agrupadores')) {
+      if (!this.equipo().pestanaAgrupadores && this.router.url.startsWith('/agrupadores')) {
         void this.router.navigateByUrl('/formulario');
       }
     });

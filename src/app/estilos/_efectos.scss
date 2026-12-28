@@ -5,43 +5,45 @@
 // Todas las animaciones se anulan con prefers-reduced-motion.
 // ===================================================
 
-// Tarjeta con profundidad: sombra en capas, borde superior en degradado
-// (decorativo, sin texto encima). Por defecto el hover/focus-within solo cambia
-// borde y sombra; con $elevar: true añade la elevación 3D (transform).
+// Tarjeta enterprise: sombra difusa, borde sutil y acento superior fino.
+// Por defecto el hover/focus-within solo cambia borde y sombra;
+// con $elevar: true añade elevación suave en Y.
 @mixin tarjeta-3d($radio: var(--radius-lg), $elevar: false) {
   position: relative;
-  background: var(--bg-surface);
+  // Brillo sutil que sigue al cursor (la directiva appTilt actualiza --mx / --my)
+  --mx: -999px;
+  --my: -999px;
+  background:
+    radial-gradient(520px circle at var(--mx) var(--my), var(--glare), transparent 65%),
+    var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: $radio;
-  box-shadow: var(--shadow-md);
-  @if $elevar {
-    transform: perspective(1100px) translateZ(0);
-  }
+  box-shadow: var(--shadow-slab);
   transition:
     transform var(--dur) var(--ease-out),
     box-shadow var(--dur) var(--ease-out),
     border-color var(--dur) var(--ease);
 
-  // Borde superior en degradado vivo (decorativo)
+  // Hairline especular superior sutil de marca
   &::before {
     content: '';
     position: absolute;
-    top: -1px;
-    left: -1px;
-    right: -1px;
-    height: 4px;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
     border-radius: $radio $radio 0 0;
-    background: var(--vivid-gradient);
+    background: var(--specular-line);
     pointer-events: none;
   }
 
   &:hover,
   &:focus-within {
     @if $elevar {
-      transform: perspective(1100px) translateY(-4px) rotateX(0.6deg);
-      box-shadow: var(--shadow-xl);
-    } @else {
+      transform: translateY(-2px);
       box-shadow: var(--shadow-lg);
+    } @else {
+      box-shadow: var(--shadow-slab-up);
     }
     border-color: var(--accent-border);
   }
@@ -59,7 +61,7 @@
 @keyframes entrada-suave {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -68,7 +70,7 @@
 }
 
 @mixin entrada($indice: 0) {
-  animation: entrada-suave 0.5s var(--ease-out) both;
+  animation: entrada-suave 0.6s var(--ease-out) backwards;
   animation-delay: calc(#{$indice} * 90ms);
 
   @media (prefers-reduced-motion: reduce) {
@@ -76,53 +78,56 @@
   }
 }
 
-// Botón con degradado: hover eleva y brilla, active presiona, disabled apagado
-@mixin boton-degradado($desde, $hasta, $texto, $sombra: var(--shadow-sm)) {
+// Botón con degradado: física táctil hiperrealista (especular, contorno, doble sombra y :active)
+@mixin boton-degradado($desde, $hasta, $texto, $sombra: var(--btn-primary-shadow)) {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, $desde 0%, $hasta 100%);
+  background: linear-gradient(180deg, $desde 0%, $hasta 100%);
   color: $texto;
+  border: 1px solid var(--btn-primary-border);
   box-shadow: $sombra;
   transition:
-    transform var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur) var(--ease),
+    transform var(--dur-fast) var(--ease-executive, var(--ease-out)),
+    box-shadow var(--dur) var(--ease-executive, var(--ease)),
     filter var(--dur) var(--ease);
 
-  // Brillo suave al pasar el cursor
+  // Sheen especular superior
   &::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, var(--nav-glass-hover), transparent 60%);
-    opacity: 0;
+    background: var(--btn-sheen);
+    opacity: 0.85;
     transition: opacity var(--dur) var(--ease);
     pointer-events: none;
   }
 
   &:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-lg);
+    transform: translateY(-1px);
+    filter: brightness(1.04);
+    box-shadow: var(--btn-primary-shadow-hover);
     &::after {
       opacity: 1;
     }
   }
 
   &:active:not(:disabled) {
-    transform: translateY(1px) scale(0.98);
-    box-shadow: var(--shadow-xs);
+    transform: translateY(1px);
+    filter: brightness(0.98);
+    box-shadow: var(--btn-primary-shadow-active);
+    transition-duration: var(--dur-instant);
   }
 
   &:focus-visible {
-    outline: 3px solid var(--border-focus);
-    outline-offset: 3px;
-    box-shadow: 0 0 0 6px var(--ring-focus);
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.52;
     cursor: not-allowed;
     box-shadow: none;
-    filter: grayscale(0.35);
+    filter: grayscale(0.28);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -130,33 +135,29 @@
     &:hover:not(:disabled),
     &:active:not(:disabled) {
       transform: none;
+      filter: none;
     }
   }
 }
 
-// Campo con foco: anillo --ring-focus + contorno de marca
+// Campo con foco: anillo limpio --ring-focus + borde de marca
 @mixin foco-campo {
   &:focus,
   &:focus-visible {
     outline: 2px solid var(--border-focus);
-    outline-offset: 1px;
+    outline-offset: 0;
     border-color: var(--border-focus);
     background: var(--bg-surface);
-    box-shadow: 0 0 0 4px var(--ring-focus);
+    box-shadow: 0 0 0 3px var(--ring-focus);
   }
 }
 
-// Panel de vista previa con cristal sutil. El fondo sigue siendo casi opaco
-// (--glass-bg) para no perder contraste del texto en ningún tema.
+// Panel de vista previa con superficie tonal nítida (sin blur sobre texto)
 @mixin vista-cristal {
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(8px) saturate(1.2);
-  backdrop-filter: blur(8px) saturate(1.2);
-  border: 1px solid var(--glass-border);
-  border-left: 4px solid var(--color-indigo);
-  box-shadow:
-    var(--shadow-sm),
-    inset 0 1px 0 var(--glass-border);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--brand-solid);
+  box-shadow: var(--shadow-xs);
   color: var(--text-primary);
 }
 

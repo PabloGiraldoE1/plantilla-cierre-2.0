@@ -14,12 +14,13 @@
 
 ## ✨ Características
 
-- 📝 **Plantilla de Cierre** – formulario con validaciones (Reactive Forms) que genera el texto de cierre listo para copiar.
+- 📝 **Plantilla de Cierre** – igual para los tres equipos: Descripción de la Solución, confirmación de operatividad (Sí/No) y nombre opcional; genera el texto de cierre listo para copiar.
+- 📋 **Lista de raizales** (Plataforma Suscripcion) – panel de consulta con buscador; un clic copia el número y recuerda colocar la raizal en el campo Raizal de BMC junto con el External Ticket.
 - 👥 **Selector de equipo** – Plataforma Suscripcion, Canales Masivos y Canal Digital Venta; cada equipo tiene su propio historial y raizales propias.
 - 🧩 **Raizales** – formulario técnico que genera la historia INVEST/Gherkin con Claude (Haiku 5.5) y la divide en **Descripción** y **Criterios de Aceptación**, cada una con su botón de copiar.
 - 📚 **Historial** – guarda cierres con un nombre opcional (editable desde la tabla) y muestra el total de registros; busca por nombre, fecha y campos visibles sin distinguir mayúsculas ni tildes.
-- 🗂️ **Agrupadores** – catálogo por categoría y generador de *External Ticket*.
-- 🔎 **Autocompletado** – sugerencias de Raizales y agrupadores mientras escribes.
+- 🗂️ **Agrupadores** – catálogo por categoría y generador de *External Ticket* (pestaña de Plataforma Suscripcion; Canales Masivos los elige en la plantilla).
+- 🔎 **Búsqueda** – filtro de raizales y agrupadores mientras escribes.
 - 🌗 **Tema claro / oscuro / sistema** – la preferencia se guarda en el navegador.
 - ♿ **Accesible** – pensado para cumplir WCAG AA y pasar axe-core.
 
@@ -62,7 +63,7 @@ Salida: `dist/incidentes-angular/browser`.
 npm test           # ng test (Vitest + jsdom)
 ```
 
-Specs actuales: `services/claude.spec.ts`, `services/equipo.spec.ts`, `services/incidente.spec.ts` y `components/plantilla-tecnica/texto-historia.spec.ts`.
+Specs actuales: `services/claude.spec.ts`, `services/equipo.spec.ts`, `services/incidente.spec.ts`, `components/plantilla-tecnica/texto-historia.spec.ts` y los de `components/formulario-incidente/` (plantilla, nombre del registro y panel de raizales), entre otros.
 
 ## ⚙️ Configuración
 

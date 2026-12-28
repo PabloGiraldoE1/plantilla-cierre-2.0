@@ -50,6 +50,16 @@ describe('App', () => {
     expect(localStorage.getItem('equipo_seleccionado')).toBe('canales-masivos');
     expect(compiled.querySelector('.brand-sub')?.textContent).toContain('Canales Masivos');
   });
+  it('muestra la pestaña Agrupadores solo en Suscripción', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const app = fixture.componentInstance;
+    const rutas = () => app.enlaces().map((e) => e.ruta as string);
+    expect(rutas()).toContain('/agrupadores');
+    app.confirmarEquipoInicial('canales-masivos');
+    expect(rutas()).not.toContain('/agrupadores');
+  });
+
   describe('diálogo inicial de equipo', () => {
     it('se muestra al cargar, preselecciona el equipo guardado y bloquea la app', async () => {
       localStorage.setItem('equipo_seleccionado', 'canal-digital-venta');

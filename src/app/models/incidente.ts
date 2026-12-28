@@ -1,13 +1,14 @@
 export interface Incidente {
   id?: string;
   fecha?: Date;
-  causaError: string;
-  huRaizal: string;
+  /** Los campos de clasificación solo existen en registros antiguos de Suscripción. */
+  causaError?: string;
+  huRaizal?: string;
   huRaizalOtro?: string;
-  causaRaiz: string;
+  causaRaiz?: string;
   descripcionSolucion: string;
   confirmacionUsuario: string;
-  /** Agrupador elegido ('ID|Nombre'); solo en equipos con interfaz unificada. Opcional por retrocompatibilidad. */
+  /** Agrupador elegido ('ID|Nombre'); solo en equipos con catálogo de agrupadores. Opcional por retrocompatibilidad. */
   agrupador?: string;
   /** Nombre libre puesto por el analista para localizar el registro. Nunca va en la plantilla. */
   nombre?: string;

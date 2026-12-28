@@ -179,7 +179,8 @@ export class IncidenteService {
     );
   }
 
-  private normalizar(texto: string): string {
+  /** Minúsculas, sin tildes ni espacios sobrantes, para comparar búsquedas. */
+  normalizar(texto: string): string {
     return texto
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
@@ -443,15 +444,5 @@ export class IncidenteService {
     if (proceso) parts.push(proceso + ' ');
     if (agrupador) parts.push(agrupador);
     return parts.join('').trim();
-  }
-
-  validarHURaizal(valor: string): boolean {
-    const prohibidos = ['n/a', 'na', 'no aplica'];
-    return !prohibidos.includes(valor.trim().toLowerCase());
-  }
-
-  extraerNumeroRaizal(huRaizal: string): string {
-    const match = huRaizal.match(/^(\d+)/);
-    return match ? match[1] : huRaizal;
   }
 }

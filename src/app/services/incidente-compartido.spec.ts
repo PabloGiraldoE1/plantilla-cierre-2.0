@@ -128,15 +128,11 @@ describe('FormularioIncidente: borrador', () => {
 
     // Simula una recarga: servicios nuevos, mismo localStorage.
     TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const f2 = TestBed.createComponent(FormularioIncidente);
     f2.detectChanges();
     expect(f2.componentInstance.formulario.value.descripcionSolucion).toBe('texto largo');
 
-    f2.componentInstance.formulario.patchValue({
-      causaError: '6. Errores de la aplicación',
-      huRaizal: '1 - x - y',
-      causaRaiz: 'Identificada',
-    });
     f2.componentInstance.guardarIncidente();
     vi.advanceTimersByTime(DEBOUNCE_BORRADOR_MS);
     expect(localStorage.getItem(CLAVE_BORRADOR)).toBeNull();

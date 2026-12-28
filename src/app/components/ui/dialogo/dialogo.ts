@@ -54,21 +54,22 @@ let contador = 0;
       /* El reset global pone margin:0 y anula el margin:auto del UA que centra el <dialog> */
       margin: auto;
       padding: 0;
-      border: 1px solid var(--border);
+      border: 1px solid var(--glass-border);
       border-radius: var(--radius-lg, 16px);
       background: var(--bg-surface);
       color: var(--text-primary);
-      box-shadow: var(--shadow-lg);
+      box-shadow: inset 0 1px 0 var(--edge-light), var(--shadow-xl);
       max-width: calc(100vw - 2 * var(--space-4));
       max-height: calc(100vh - 2 * var(--space-4));
       overflow: hidden;
       z-index: var(--z-modal);
-      animation: panel-entra var(--dur) var(--ease-out) both;
+      animation: panel-entra var(--dur) var(--ease-executive) backwards;
     }
     .dialogo::backdrop {
-      background: var(--bg-inverse);
-      opacity: 0.55;
-      animation: fondo-entra var(--dur) var(--ease-out) both;
+      background: var(--scrim);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      animation: fondo-entra var(--dur) var(--ease-executive) both;
     }
     .ancho-sm {
       width: 400px;
@@ -80,9 +81,18 @@ let contador = 0;
       width: 720px;
     }
     .panel {
+      position: relative;
       display: flex;
       flex-direction: column;
       max-height: calc(100vh - 2 * var(--space-4));
+    }
+    .panel::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 1px;
+      background: var(--specular-line);
+      pointer-events: none;
     }
     .cabecera {
       display: flex;
@@ -101,14 +111,19 @@ let contador = 0;
     .icono {
       display: inline-flex;
       padding: var(--space-2);
+      border: 1px solid var(--accent-border);
       border-radius: var(--radius-pill);
-      background: var(--bg-muted);
+      background: var(--accent-soft);
       color: var(--brand-text);
     }
     .tono-aviso .icono {
+      border-color: transparent;
+      background: var(--warning-soft);
       color: var(--warning-text);
     }
     .tono-neutro .icono {
+      border-color: var(--border);
+      background: var(--bg-muted);
       color: var(--text-secondary);
     }
     .cerrar {
@@ -148,11 +163,11 @@ let contador = 0;
     @keyframes panel-entra {
       from {
         opacity: 0;
-        transform: translateY(12px) scale(0.96);
+        transform: translateY(10px) scale(0.985);
       }
       to {
         opacity: 1;
-        transform: none;
+        transform: translateY(0) scale(1);
       }
     }
     @keyframes fondo-entra {
@@ -160,7 +175,7 @@ let contador = 0;
         opacity: 0;
       }
       to {
-        opacity: 0.55;
+        opacity: 1;
       }
     }
     @media (prefers-reduced-motion: reduce) {

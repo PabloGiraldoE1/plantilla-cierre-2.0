@@ -27,12 +27,11 @@ export interface EquipoConfig {
   raizales?: HURaizal[];
   /** Agrupadores por categoría propios del equipo (solo si !usaCatalogosBase). */
   agrupadoresPorCategoria?: Record<string, string[]>;
-  /**
-   * true: interfaz unificada (Plantilla de Cierre + Agrupadores en una sola pantalla) con solo
-   * Descripción de la Solución y Operatividad; sin Causa del Error, Causa Raíz ni HU Raizal.
-   */
-  interfazSimple?: boolean;
-  /** Catálogo plano de agrupadores con ID, usado por la interfaz unificada. */
+  /** true: el equipo tiene la pestaña Agrupadores (generador de External Ticket). */
+  pestanaAgrupadores?: boolean;
+  /** true: la plantilla de cierre muestra la lista de raizales para consulta. */
+  panelRaizales?: boolean;
+  /** Catálogo plano de agrupadores con ID, mostrado como panel en la plantilla de cierre. */
   agrupadores?: readonly AgrupadorItem[];
   /** Secciones del generador de External Ticket propias del equipo (solo si !usaCatalogosBase). */
   secciones?: AppTicketSection[];
@@ -46,13 +45,14 @@ export const EQUIPOS: readonly EquipoConfig[] = [
     nombre: 'Plataforma Suscripcion',
     usaCatalogosBase: true,
     storageSufijo: '',
+    pestanaAgrupadores: true,
+    panelRaizales: true,
   },
   {
     id: 'canales-masivos',
     nombre: 'Canales Masivos',
     usaCatalogosBase: false,
     storageSufijo: '-canales-masivos',
-    interfazSimple: true,
     agrupadores: AGRUPADORES_CANALES_MASIVOS,
   },
   {
@@ -60,6 +60,5 @@ export const EQUIPOS: readonly EquipoConfig[] = [
     nombre: 'Canal Digital Venta',
     usaCatalogosBase: false,
     storageSufijo: '-canal-digital-venta',
-    interfazSimple: true,
   },
 ];

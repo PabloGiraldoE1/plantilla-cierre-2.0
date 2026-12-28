@@ -26,21 +26,31 @@ import { Icon, IconName } from '../../icon/icon';
     }
     .icono {
       display: inline-flex;
+      align-items: center;
+      justify-content: center;
       padding: var(--space-4);
+      border: 1px solid var(--border);
       border-radius: var(--radius-pill);
-      background: var(--bg-muted);
-      color: var(--text-secondary);
+      background:
+        radial-gradient(circle at 50% 45%, var(--accent-soft-strong), transparent 72%),
+        var(--bg-subtle);
+      box-shadow: inset 0 1px 0 var(--edge-light), var(--shadow-sm);
+      color: var(--brand-text);
     }
     .titulo {
       margin: var(--space-2) 0 0;
       font-family: var(--font-heading);
-      font-size: var(--text-lg);
+      font-size: var(--text-xl);
       font-weight: 700;
-      color: var(--text-strong);
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: var(--text-primary);
     }
     .descripcion {
       margin: 0;
-      max-width: 46ch;
+      max-width: 44ch;
+      font-size: var(--text-sm);
+      line-height: 1.55;
       color: var(--text-secondary);
     }
     .accion {
