@@ -14,7 +14,7 @@
 
 ## ✨ Características
 
-- 📝 **Plantilla de Cierre** – igual para los tres equipos: Descripción de la Solución, confirmación de operatividad (Sí/No) y nombre opcional; genera el texto de cierre listo para copiar.
+- 📝 **Plantilla de Cierre** – igual para los tres equipos: Solución, confirmación de operatividad del usuario afectado (SI/NO) y nombre opcional; genera el texto de cierre listo para copiar.
 - 📋 **Lista de raizales** (Plataforma Suscripcion) – panel de consulta con buscador; un clic copia el número y recuerda colocar la raizal en el campo Raizal de BMC junto con el External Ticket.
 - 👥 **Selector de equipo** – Plataforma Suscripcion, Canales Masivos y Canal Digital Venta; cada equipo tiene su propio historial y raizales propias.
 - 🧩 **Raizales** – formulario técnico que genera la historia INVEST/Gherkin con Claude (Haiku 5.5) y la divide en **Descripción** y **Criterios de Aceptación**, cada una con su botón de copiar.

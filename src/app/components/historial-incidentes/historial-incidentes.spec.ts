@@ -93,8 +93,8 @@ describe('HistorialIncidentes', () => {
       const f = crear(equipo);
       f.componentInstance.copiarIncidente(f.componentInstance.historial()[0]);
       const texto = escribir.mock.calls[0][0] as string;
-      expect(texto).toContain('* Descripción de Solución: Se reinició el servicio');
-      expect(texto).toContain('* Confirmar Operatividad del Usuario Afectado: Si');
+      expect(texto).toContain('Solución: Se reinició el servicio');
+      expect(texto).toContain('Confirmar operatividad del usuario Afectado (SI/NO): SI');
       expect(texto).not.toContain('Causa del Error');
       expect(texto).not.toContain('HU Raizal');
       expect(texto).not.toContain('Causa Raíz');

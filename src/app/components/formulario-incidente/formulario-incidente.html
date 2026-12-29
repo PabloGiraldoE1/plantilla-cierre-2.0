@@ -182,7 +182,7 @@
 
       <div class="form-group ui-field">
         <label for="descripcionSolucion">
-          Descripción de la Solución <span class="required">*</span>
+          Solución: <span class="required">*</span>
         </label>
         <textarea
           id="descripcionSolucion"
@@ -206,15 +206,15 @@
       </div>
 
       <fieldset class="operatividad">
-        <legend>Confirmar Operatividad del Usuario Afectado</legend>
+        <legend>Confirmar operatividad del usuario Afectado (SI/NO):</legend>
         <div class="segmentado">
           <label class="segmento">
             <input type="radio" formControlName="confirmacionUsuario" value="Si" />
-            <span><app-icon name="check-circle" [size]="16" /> Sí</span>
+            <span><app-icon name="check-circle" [size]="16" /> SI</span>
           </label>
           <label class="segmento segmento-no">
             <input type="radio" formControlName="confirmacionUsuario" value="No" />
-            <span><app-icon name="x-circle" [size]="16" /> No</span>
+            <span><app-icon name="x-circle" [size]="16" /> NO</span>
           </label>
         </div>
       </fieldset>
@@ -258,9 +258,8 @@
     <section class="result-section anim-rise" appTilt aria-labelledby="titulo-resultado">
       <h2 id="titulo-resultado"><app-icon name="file-text" /> TEXTO GENERADO</h2>
       @if (textoGenerado) {
-        <div class="resultado" role="region" aria-label="Texto generado" tabindex="0">
-          {{ textoGenerado }}
-        </div>
+        <!-- prettier-ignore: .resultado usa pre-wrap; un salto aquí se vería como espacio inicial -->
+        <div class="resultado" role="region" aria-label="Texto generado" tabindex="0">{{ textoGenerado }}</div>
       } @else {
         <app-estado-vacio
           class="resultado empty"

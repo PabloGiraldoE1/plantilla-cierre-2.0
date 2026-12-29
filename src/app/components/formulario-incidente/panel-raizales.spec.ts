@@ -81,7 +81,7 @@ describe('FormularioIncidente: Suscripción unificada y panel de raizales', () =
     const c = crear().componentInstance;
     c.formulario.patchValue({ descripcionSolucion: 'Se reinició' });
     await c.generarTexto();
-    expect(c.textoGenerado).toContain('* Descripción de Solución:');
+    expect(c.textoGenerado).toContain('Solución:');
     expect(c.textoGenerado).not.toContain('HU Raizal');
   });
 

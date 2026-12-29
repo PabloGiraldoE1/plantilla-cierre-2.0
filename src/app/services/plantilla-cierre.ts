@@ -9,9 +9,9 @@ export interface DatosPlantilla {
 
 /** Arma el texto de cierre, igual para todos los equipos. */
 export function construirPlantilla(d: DatosPlantilla): string {
-  return `* Descripción de Solución: ${d.descripcion}
+  return `Solución: ${d.descripcion}
 
 ${MENSAJE_CIERRE}
 
-* Confirmar Operatividad del Usuario Afectado: ${d.confirmacionUsuario}`.trim();
+Confirmar operatividad del usuario Afectado (SI/NO): ${d.confirmacionUsuario.toUpperCase()}`.trim();
 }
