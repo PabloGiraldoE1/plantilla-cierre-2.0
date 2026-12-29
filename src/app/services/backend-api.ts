@@ -68,11 +68,6 @@ export class BackendApiService {
       descripcion: 'Cotizaciones VidaSuCapital, PCP Modificaciones no Avanzan',
     },
     {
-      numero_historia: '842531',
-      tipo: 'Historia',
-      descripcion: 'Cotizador Mas Vida - Aumento de excepciones por errores 404',
-    },
-    {
       numero_historia: '744418',
       tipo: 'Historia',
       descripcion:
@@ -101,12 +96,6 @@ export class BackendApiService {
       tipo: 'Historia',
       descripcion: 'Informacion cuenta bancaria - Ingreso Digital Vida Grupo',
     },
-    { numero_historia: '743018', tipo: 'Historia', descripcion: 'Memoria Cotizador Salud' },
-    {
-      numero_historia: '1021777',
-      tipo: 'Historia',
-      descripcion: 'Modificaciones no llegan a Trazabilidad',
-    },
     {
       numero_historia: '826946',
       tipo: 'Historia',
@@ -126,16 +115,6 @@ export class BackendApiService {
       numero_historia: '1040082',
       tipo: 'Historia',
       descripcion: 'Cambio consumo de vinculaciones',
-    },
-    {
-      numero_historia: '1064806',
-      tipo: 'Historia',
-      descripcion: 'Plan de pruebas Sprint 1 Q1 2026',
-    },
-    {
-      numero_historia: '1064807',
-      tipo: 'Historia',
-      descripcion: 'Plan de pruebas Sprint 2 Q1 2026',
     },
     {
       numero_historia: '1026468',
