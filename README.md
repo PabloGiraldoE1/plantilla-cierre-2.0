@@ -150,7 +150,6 @@ plantilla-cierre-2.0/
 │   ├── environments/                   # Claves/URLs (environment.ts y development)
 │   └── styles.scss                     # Tokens de color, espaciado y tipografía
 ├── proxy-groq/                         # Cloudflare Worker (proxy de Claude)
-├── AGENTS.md                           # Guía de desarrollo para asistentes IA
 └── deploy-github-pages.ps1             # Despliegue seguro a GitHub Pages (-DryRun disponible)
 ```
 
