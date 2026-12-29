@@ -331,6 +331,18 @@ export class BackendApiService {
         'Ingreso Digital - Falla al momento de Guardar solicitud en Ingreso, Retiro y Modificación de asegurados',
     },
     {
+      numero_historia: '1371451',
+      tipo: 'Historia',
+      descripcion:
+        'Ingreso Digital - JSON de envío para ingreso de asegurados hacia VIARFIRMA con dato de asesor en campo DNI_asegurado',
+    },
+    {
+      numero_historia: '1369918',
+      tipo: 'Historia',
+      descripcion:
+        'ms-ohs-vida - Cola sura.seguros.cotizador.vida.SolicitudAExpedirRecibida.aws.ohs_dyn con errores 429',
+    },
+    {
       numero_historia: '1284740',
       tipo: 'Historia',
       descripcion: 'Raizal Cotizador Plan Vive - Codigo Intermediarios de mas de 6 digitos',
